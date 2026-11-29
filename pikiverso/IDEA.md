@@ -70,8 +70,15 @@ Cada mundo tiene su paleta, su música procedural (escala y tempo propios), su c
 ## 9. NPCs
 Profesora Lulú 🦉 (historia), Capitán Castor 🦫 (construcción), Chef Koala 🐨 (puestos), Mimí 🐱 (decoración), Don Pepe 🦝 (bazar), Dr. Ratón 🐭 (huevos/caricias), Zorro Turbo 🦊 (eventos), Abuela Tortu 🐢 (mundos/migración). Pasean por el parque, hablan con globos y dan misiones.
 
-## 10. Vistas 2D · 2.5D · 3D
-Un solo motor: el mismo mundo se proyecta en **cenital 2D**, **isométrico 2.5D** o **perspectiva 3D giratoria** (botones ⟲ ⟳ o dos dedos). Zoom con pellizco/rueda, arrastrar para mover.
+## 10. 3D genuino (estilo juegos de parque móviles)
+Motor WebGL (Three.js) con modelos low-poly construidos por código: 48 animales reconocibles (orejas, trompas, cuernos, rayas, alas…), 8 NPCs con su accesorio, 12 mascotas, visitantes, cuidadores, kioscos con toldo, vallas que mejoran con el nivel (madera → piedra → oro → cristal), árboles por mundo, montañas, mar animado, nubes, gaviotas y monumentos.
+Tres cámaras: **3D** perspectiva, **ISO** 2.5D y **Plano** 2D, todas giratorias. Cada objeto se "hornea" en una malla → ~135 draw calls con el parque lleno.
+
+## 10b. Bucles adictivos tipo Dragon City (sin pagar nunca)
+- **Criadero de híbridos**: cruza dos especies, espera un temporizador real (sigue sin conexión) y descubre híbridos (más de 1.000 combinaciones, +2% de ingresos cada uno). Acelerar cuesta Brillitos ganados jugando.
+- **Mascotas** (12): te siguen por el parque; ventajas como recoger tanques solas, +ingresos, +suerte; se alimentan con galletas 🍪.
+- **Ruleta** gratis cada 6 h y **premio diario** de 7 días con mascota sorpresa.
+- **Lugares**: 3 monumentos por mundo (pirámide, iglú, barco pirata, castillo de caramelo, templo de fuego…) con enorme encanto.
 
 ## 11. Diversión visual y sonora
 Animales que saltan con squash & stretch, corazones al acariciar, monedas que vuelan al marcador, confeti en los hitos, ciclo día/noche con farolitos que brillan, clima por mundo, nubes, burbujas de pensamiento de los visitantes, visitantes VIP 👑, mariposa dorada, huevos que se agitan y revelan con rayos.
@@ -87,7 +94,7 @@ Sonido 100% sintetizado: monedas, compras, fanfarrias, voces distintas por espec
 - Prestigio con raíz cuadrada: cada migración es más rápida y llega más lejos.
 
 ## 13. Ligero para cualquier celular
-- Sin frameworks ni imágenes ni audio: **~140 KB** de código (≈35 KB comprimido).
+- Sin imágenes ni audio: el juego (~200 KB) + Three.js (~150 KB comprimido) cargan en segundos en cualquier celular.
 - Emojis rasterizados una vez y cacheados; límite de visitantes/partículas según calidad; DPR adaptativo; pausa en segundo plano.
 - Calidad Auto / Ligera / Alta.
 
@@ -98,3 +105,43 @@ Sonido 100% sintetizado: monedas, compras, fanfarrias, voces distintas por espec
 
 ## 15. Por qué puede triunfar
 Mezcla la satisfacción numérica de los idle (números que explotan, hitos ×2) con el encanto de un parque vivo lleno de animales, coleccionismo con rarezas, un pase gratis que da motivo para volver cada día y la promesa honesta de **cero micropagos** — algo que los jugadores agradecen y recomiendan.
+
+## 16. Juego justo y progreso real (actualización v3)
+Inspirado en lo mejor de **Fallout Shelter**: cuidar a tu gente da resultados, el tiempo real crea motivos para volver y nada te castiga por tener vida fuera del juego.
+
+**Economía calibrada con un simulador de jugador** (`tools/sim.js`). Antes un jugador óptimo abría los 6 mundos en 22 minutos; ahora:
+
+| Hito | Jugador muy activo | Jugador casual (2,5 h/día) |
+|---|---|---|
+| 8 hábitats del primer mundo | ~1,3 h | día 1 |
+| Segundo mundo | ~6,5 h | día 3 |
+| Primera Gran Migración | ~7,5 h | día 3 |
+| Tercer mundo | ~42 h | día 13 |
+| Quinto mundo | ~130 h | día 31 |
+| Sexto mundo | ~200 h | día ~50 |
+| A las 300 h | sigue habiendo progreso | — |
+
+**Cómo se consigue:**
+- Cada mundo tiene **su propia caja de Pikitinis** (como las minas de Idle Miner), y la **Fama** (niveles de tus otros mundos) acelera cada parque nuevo sin romper la economía.
+- Para abrir un mundo hay que **dominar el anterior**: sus 8 hábitats tienen que estar en el nivel requerido (20, 40, 55, 70 o 85) y además se pide un nivel mínimo de jugador.
+- Los multiplicadores son moderados: mejoras ×2, logros +0,5 %, nivel +1 %, híbridos +1 %, frenesí ×3.
+
+**Profundidad tipo Fallout Shelter:**
+- **Felicidad** de cada hábitat. Produce entre ×0,8 y ×1,2 y sube acariciando, con un festín o con un cuidador. Nunca baja del 50 % mientras no juegas.
+- **Cuidadores con nombre, rasgo y nivel** (Experto, Cariñoso, Veloz, Explorador, Suertudo). Suben hasta Nv 20 trabajando.
+- **Expediciones** de 30 min, 2 h u 8 h que traen botín y siguen corriendo sin conexión.
+- **Incidentes amables**: un animal escapado o un niño perdido. Si no los atiendes, se resuelven solos.
+
+**Reglas de justicia:**
+- Probabilidades de los huevos publicadas, con **garantía**: Dorado cada 30 huevos y Arcoíris cada 150.
+- Un día de gracia en las rachas.
+- Recuperación del pase: +50 % de XP si vas atrasado.
+- Límite claro de ganancias sin conexión.
+- Cero pagos.
+
+**Agradecimiento a quienes jugaron antes:** al cargar una partida anterior a v3 se entrega un pack que escala con las horas jugadas:
+- Hasta 600 ✨, 15 huevos y 80 galletas.
+- 2 h de turbo y la Gatita Miau.
+- Medalla de Pionero exclusiva, Trofeo del Pionero y título «Pionero del Pikiverso».
+
+Se conservan niveles, mundos, colección y cosméticos. Solo la caja se ajusta a 6 h del nuevo ritmo.

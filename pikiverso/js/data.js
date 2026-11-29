@@ -10,7 +10,7 @@ const WORLDS = [
         ['boa','Boa Bailarina','🐍','hiss',0],['tigre','Tigre Rayitas','🐅','growl',140],['gorila','Gorila Gruñón','🦍','growl',100],['jaguar','Jaguar Estelar','🐆','roar',170]],
     stl:[['🍌','Bananas'],['🥥','Cocos'],['🧃','Jugos'],['📸','Fotos'],['🧸','Peluches'],['🍦','Helados']] },
   { k:'polo', n:'Polo Glaseado', e:'❄️', d:'Auroras, iglús y pingüinos que patinan sin parar.',
-    g1:'#e8f4fb', g2:'#d9ecf7', path:'#a9c3d3', plot:'#bfe0f2', water:'#5aa9e6', fence:'#6d8fa6',
+    g1:'#dcebf5', g2:'#cfe3f0', path:'#9fb7c8', plot:'#bfe0f2', water:'#5aa9e6', fence:'#6d8fa6',
     sky:['#1b3a5c','#a8d8f0'], wx:'snow', root:247, mode:[0,3,5,7,10], tempo:96,
     sp:[['pinguino','Pingüino Patinador','🐧','chirp',1100],['foca','Foca Aplaudidora','🦭','honk',400],['liebre','Liebre Ártica','🐇','squeak',1500],['cisne','Cisne de Hielo','🦢','honk',600],
         ['reno','Reno Brillante','🦌','honk',300],['lobo','Lobo Aurora','🐺','howl',350],['mamut','Mamut Peludito','🦣','trumpet',150],['ballena','Ballena Cantora','🐋','howl',200]],
@@ -43,24 +43,31 @@ const WORLDS = [
 const WK = {}; WORLDS.forEach((w, i) => { WK[w.k] = w; w.di = i; });
 const SPECIES = {}; WORLDS.forEach(w => w.sp.forEach((s, i) => { SPECIES[s[0]] = { k:s[0], n:s[1], e:s[2], v:s[3], p:s[4], w:w.k, i }; }));
 
-/* Mapa 14x14. T=árbol borde, G=pasto (decorable), P=camino, E=entrada, W=agua, 0-7=hábitats 2x2, a-f=puestos */
+/* Mapa 20x20. T=bosque del borde, G=pasto (decorable), P=camino, E=entrada, W=estanque, F=plaza con fuente,
+   N=Criadero, B=Bazar, R=Ruleta, 0-7=hábitats 3x3, a-f=puestos */
 const MAP = [
-  'TTTTTTTTTTTTTT',
-  'T00G11G22G33GT',
-  'T00G11G22G33GT',
-  'TPPPPPPPPPPPPT',
-  'TPaGGGPGGGGbPT',
-  'TPGGGGPGGGGGPT',
-  'TPGGGGPGWWGGPT',
-  'TPGGGGPGWWGGPT',
-  'TPGGGGPGGGGGPT',
-  'TPcGdGPGeGfGPT',
-  'TPPPPPPPPPPPPT',
-  'T44G55P66G77GT',
-  'T44G55P66G77GT',
-  'TTTTTTETTTTTTT',
+  'TTTTTTTTTTTTTTTTTTTT',
+  'TGGGGGGGGGGGGGGGGGGT',
+  'TG000G111G222G333GGT',
+  'TG000G111G222G333GGT',
+  'TG000G111G222G333GGT',
+  'TPPPPPPPPPPPPPPPPPPT',
+  'TPaGGGGGGPGGGGGGGbPT',
+  'TPGGGGGGGPGGGGGBBGPT',
+  'TPGGGGGGGPGGGGGGGGPT',
+  'TPGNNGGGPPPGGWWWGGPT',
+  'TPGNNGGGPFPGGWWWGGPT',
+  'TPGGGGGGPPPGGWWWGGPT',
+  'TPGGGGRGGPGGGGGGGGPT',
+  'TPcGdGGGGPGGGeGGfGPT',
+  'TPPPPPPPPPPPPPPPPPPT',
+  'TG444G555P666G777GGT',
+  'TG444G555P666G777GGT',
+  'TG444G555P666G777GGT',
+  'TGGGGGGGGPGGGGGGGGGT',
+  'TTTTTTTTTETTTTTTTTTT',
 ];
-const N = 14;
+const N = 20, PS = 3;
 const PLOTS = []; const STALLPOS = []; const PATHN = {};
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
   const c = MAP[y][x];
@@ -71,7 +78,8 @@ const isPath = (x, y) => x >= 0 && y >= 0 && x < N && y < N && (MAP[y][x] === 'P
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (isPath(x, y)) {
   PATHN[x + ',' + y] = [[1,0],[-1,0],[0,1],[0,-1]].map(d => [x + d[0], y + d[1]]).filter(p => isPath(p[0], p[1]));
 }
-const ENTRANCE = { x:6, y:13 };
+const ENTRANCE = { x:9, y:19 };
+const BUILD = { N:{ x:3, y:9, w:2 }, B:{ x:15, y:7, w:2 }, R:{ x:6, y:12, w:1 } };
 
 // Decoración comprada con Pikitinis. c=encanto, p=precio base, lv=nivel de jugador, sz=tamaño
 const DECOS = [
@@ -106,9 +114,38 @@ const XDECOS = [
   // exclusivas de temporada (solo Pase Salvaje)
   { id:'s_flor', e:'🌺', n:'Hibisco de temporada', c:22, b:0, ex:1 }, { id:'s_hielo', e:'🧊', n:'Cubo de hielo eterno', c:22, b:0, ex:1 },
   { id:'s_sol', e:'🌞', n:'Sol sonriente', c:22, b:0, ex:1 }, { id:'s_concha', e:'🐚', n:'Concha gigante', c:22, b:0, ex:1 },
+  { id:'pionero', e:'🏆', n:'Trofeo del Pionero', c:30, b:0, ex:1, sz:1.2 },
   { id:'s_dulce', e:'🍰', n:'Pastel monumental', c:22, b:0, ex:1 }, { id:'s_volcan', e:'🌋', n:'Mini volcán', c:22, b:0, ex:1, sz:1.3 },
 ];
+// Monumentos de lugares: uno por mundo y nivel (se compran con Pikitinis en Tienda › Lugares)
+const LUGARES = {
+  selva:[['casaarbol','Casa del árbol',30,2e4,6],['cascada','Cascada secreta',45,4e5,9],['piramide','Pirámide perdida',65,8e6,12]],
+  polo:[['trineo','Trineo de Papá Pingüino',30,2e4,6],['iglu','Iglú acogedor',45,4e5,9],['cascada','Cascada congelada',65,8e6,12]],
+  sabana:[['safari','Campamento safari',30,2e4,6],['globoaero','Globo aerostático',45,4e5,9],['baobab','Baobab milenario',65,8e6,12]],
+  arrecife:[['arena','Castillo de arena',30,2e4,6],['barco','Barco pirata',45,4e5,9],['faro','Faro del arrecife',65,8e6,12]],
+  bosque:[['jengibre','Casita de jengibre',30,2e4,6],['molino','Molino de algodón',45,4e5,9],['castdulce','Castillo de caramelo',65,8e6,12]],
+  volcan:[['puente','Puente de lava',30,2e4,6],['geiser','Géiser humeante',45,4e5,9],['templo','Templo del fuego',65,8e6,12]],
+};
+const LUGAR_E = { casaarbol:'🛖', cascada:'💧', piramide:'🛕', trineo:'🛷', iglu:'🧊', safari:'🏕️', globoaero:'🎈', baobab:'🌳', arena:'🏰', barco:'🏴‍☠️', faro:'🗼', jengibre:'🏠', molino:'🌀', castdulce:'🏰', puente:'🌉', geiser:'♨️', templo:'⛩️' };
 const DECO = {}; DECOS.forEach(d => DECO[d.id] = d); XDECOS.forEach(d => DECO[d.id] = d);
+Object.keys(LUGARES).forEach(w => LUGARES[w].forEach(([id, n, c, p, lv]) => { if (!DECO[id]) DECO[id] = { id, e:LUGAR_E[id], n, c, p, lv, lm:1, sz:1.6 }; }));
+
+// Mascotas (compañeros que pasean contigo y dan ventajas)
+const PETS = [
+  { id:'perrito', n:'Perrito Toby', e:'🐶', perk:'auto', b:0 }, { id:'gatito', n:'Gatita Miau', e:'🐱', perk:'inc', b:60 },
+  { id:'hamster', n:'Hámster Bolita', e:'🐹', perk:'tap', b:40 }, { id:'pollito', n:'Pollito Pío', e:'🐥', perk:'xp', b:50 },
+  { id:'conejito', n:'Conejita Saltos', e:'🐰', perk:'luck', b:70 }, { id:'fantasma', n:'Fantasmita Boo', e:'👻', perk:'offline', b:90 },
+  { id:'slime', n:'Slime Gelatina', e:'🟢', perk:'tap', b:80 }, { id:'pulpito', n:'Pulpito Tinta', e:'🐙', perk:'xp', b:90 },
+  { id:'pandarojo', n:'Panda Rojo Kiko', e:'🦊', perk:'luck', b:100 }, { id:'robot', n:'Robo-Piki', e:'🤖', perk:'auto', b:120 },
+  { id:'dragoncito', n:'Dragoncito Chispa', e:'🐲', perk:'inc', b:150 }, { id:'unibebe', n:'Unicornio Bebé', e:'🦄', perk:'inc', b:250 },
+];
+const PET = {}; PETS.forEach(p => PET[p.id] = p);
+const PERKS = { auto:'Recoge solo los tanques llenos', inc:'+5% de ingresos por nivel', tap:'+25% Pikitinis por caricia por nivel', xp:'+6% XP de pase por nivel', luck:'+10% mariposas doradas por nivel', offline:'+30 min de ganancia sin conexión por nivel' };
+const WHEEL = [
+  { t:'piki', n:300, w:20, c:'#e53935' }, { t:'brillos', n:5, w:20, c:'#fdd835' }, { t:'treat', n:3, w:15, c:'#43a047' }, { t:'piki', n:900, w:12, c:'#1e88e5' },
+  { t:'egg', n:1, w:10, c:'#8e24aa' }, { t:'brillos', n:15, w:10, c:'#fb8c00' }, { t:'boost', n:20, w:10, c:'#ec407a' }, { t:'brillos', n:100, w:3, c:'#00acc1' },
+];
+const LOGIN = [{ t:'brillos', n:10 }, { t:'treat', n:5 }, { t:'egg', n:1 }, { t:'brillos', n:20 }, { t:'boost', n:30 }, { t:'egg', n:2 }, { t:'pet' }];
 
 const HATS = [
   { id:'🎀', n:'Moño', b:0 }, { id:'🎩', n:'Chistera', b:30 }, { id:'👑', n:'Corona', b:80 }, { id:'🧢', n:'Gorra', b:20 },
@@ -117,7 +154,7 @@ const HATS = [
   { id:'💎', n:'Diamante', b:90 }, { id:'🎧', n:'Audífonos', b:40 },
   // exclusivos de temporada
   { id:'🌟', n:'Estrella de temporada', ex:1 }, { id:'🍀', n:'Trébol de la suerte', ex:1 }, { id:'🔥', n:'Llamita', ex:1 },
-  { id:'💫', n:'Aura mareo', ex:1 }, { id:'🪸', n:'Coral', ex:1 }, { id:'🍬', n:'Caramelo', ex:1 },
+  { id:'💫', n:'Aura mareo', ex:1 }, { id:'🎖️', n:'Medalla de Pionero', ex:1 }, { id:'🪸', n:'Coral', ex:1 }, { id:'🍬', n:'Caramelo', ex:1 },
 ];
 const HAT = {}; HATS.forEach(h => HAT[h.id] = h);
 
