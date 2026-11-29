@@ -1,7 +1,7 @@
 'use strict';
 /* Micelia — vista 3D en corte de la colonia. Toca una sala para entrar y verla completa en 3D (arrastra para girar). */
 const R = {
-  t:0, tx:13, ty:-2, dist:30, yaw:0, focus:null, build:null, parts:[], bm:{}, fm:[], rg:{}, sig:'', ghost:null, zoomT:null,
+  t:0, tx:13, ty:-2, dist:30, yaw:0, c:{ x:13, y:-2, d:30, yaw:0 }, fit:0, focus:null, build:null, parts:[], bm:{}, fm:[], rg:{}, sig:'', ghost:null, zoomT:null,
   init(cv) {
     const T = THREE; this.cv = cv;
     this.ren = new T.WebGLRenderer({ canvas:cv, antialias:this.quality() !== 'low', powerPreference:'high-performance' });
@@ -80,13 +80,25 @@ const R = {
     for (const rm of S.rooms) { const fs = this.foesIn(rm); fs.forEach((f, i) => { const m = MM.foe(f.k), p = this.foePos(rm, i); m.position.set(p.x, p.y + (m.userData.fly ? Math.sin(this.t * 4 + i) * .15 : Math.abs(Math.sin(this.t * 6 + i)) * .05), p.z); m.rotation.y = Math.PI; if (f.k === 'sombra') m.scale.setScalar(1.2); this.world.add(m); this.fm.push(m); }); }
     // cámara
     const T = THREE;
-    if (this.focus) { const rm = roomById(this.focus); if (!rm) this.focus = null; else { const cx = (rm.c + rm.w / 2) * CW, cy = -(rm.r + .5) * CH; this.tx += (cx - this.tx) * .12; this.ty += (cy - this.ty) * .12; const want = (rm.w * CW * .5 + 1) / Math.tan(THREE.MathUtils.degToRad(19)) / Math.max(.55, Math.min(1.3, this.W / this.H)) * .85; this.dist += (Math.max(6, want) - this.dist) * .12; } }
-    else this.yaw += (0 - this.yaw) * .08;
-    const cx = this.tx + Math.sin(this.yaw) * this.dist, cz = Math.cos(this.yaw) * this.dist;
-    this.cam.position.set(cx, this.ty + (this.focus ? .6 : 1.5), cz - (this.focus ? 1.5 : 0)); this.cam.lookAt(this.tx, this.ty, -1.5);
+    // cámara: el objetivo (tx,ty,dist,yaw) lo mueven el jugador y las salas; la cámara real (c) lo sigue suave
+    if (this.focus) { const rm = roomById(this.focus); if (!rm) { this.focus = null; UI.leaveRoom(); } else { this.tx = (rm.c + rm.w / 2) * CW; this.ty = -(rm.r + .5) * CH; if (this.fit) { this.dist = this.fitDist(rm); this.fit = 0; } if (this.dist > this.fitDist(rm) * 2.3) UI.leaveRoom(); } }
+    else this.yaw = 0;
+    const C = this.c, k = Math.min(1, dt * 9); C.x += (this.tx - C.x) * k; C.y += (this.ty - C.y) * k; C.d += (this.dist - C.d) * k; C.yaw += (this.yaw - C.yaw) * k;
+    const cx = C.x + Math.sin(C.yaw) * C.d, cz = Math.cos(C.yaw) * C.d - 1.5;
+    this.cam.position.set(cx, C.y + C.d * .04, cz); this.cam.lookAt(C.x, C.y, -1.5);
     // brillo según energía e incursión
     const dark = S.res.luz <= 0 ? .45 : 0; this.hemi.intensity = .85 - dark; this.sun.intensity = .55 - dark * .5;
     for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; } this.parts = this.parts.filter(p => p.life > 0);
+  },
+  fitDist(rm) { const half = Math.tan(THREE.MathUtils.degToRad(19)), asp = this.W / this.H, w = rm.w * CW * .5 + .8, h = CH * .5 + .9; return Math.max(5, w / (half * asp), h / half) * 1.05; },
+  maxRow() { return Math.max(...S.rooms.map(r => r.r)); },
+  clampGoal() { this.tx = clamp(this.tx, -2, COLS * CW + 2); this.ty = clamp(this.ty, -(this.maxRow() + 2.5) * CH, 9); this.dist = clamp(this.dist, this.focus ? 4 : 7, 75); },
+  unitsPerPx() { return 2 * (this.c.d) * Math.tan(THREE.MathUtils.degToRad(19)) / this.H; },
+  // zoom anclado al punto bajo los dedos/cursor: lo que miras se queda bajo tus dedos
+  zoomAt(sx, sy, f) {
+    const d0 = this.dist, d1 = clamp(d0 * f, this.focus ? 4 : 7, 75); if (this.focus) { this.dist = d1; return; }
+    const u = this.unitsPerPx(), wx = this.c.x + (sx - this.W / 2) * u, wy = this.c.y - (sy - this.H / 2) * u, r = d1 / d0;
+    this.tx = wx - (wx - this.tx) * r; this.ty = wy - (wy - this.ty) * r; this.dist = d1; this.clampGoal();
   },
   foesIn(rm) { const out = []; if (rm.inc) out.push(...rm.inc.foes); if (S.raid && S.raid.at === rm.id) out.push(...S.raid.foes); return out; },
   foePos(rm, i) { const B = this.roomBox(rm); return { x:rm.t === 'puerta' && S.raid && S.raid.door > 0 ? .9 + i * .35 : B.x1 - .3 - i * .5, y:B.y, z:-1 - (i % 3) * .5 }; },
@@ -100,7 +112,7 @@ const R = {
     this.ren.render(this.scene, this.cam);
     const x = this.x; x.setTransform(this.od, 0, 0, this.od, 0, 0); x.clearRect(0, 0, this.W, this.H);
     if (S.raid) { x.fillStyle = `rgba(200,0,30,${.08 + Math.sin(this.t * 5) * .05})`; x.fillRect(0, 0, this.W, this.H); }
-    const scale = this.pxPerUnit(), small = scale < 14;
+    const scale = this.pxPerUnit(), small = scale < 12, boxes = [], free = (x0, y0, w, h) => { for (const b of boxes) if (x0 < b[2] && x0 + w > b[0] && y0 < b[3] && y0 + h > b[1]) return false; boxes.push([x0, y0, x0 + w, y0 + h]); return true; };
     for (const rm of S.rooms) {
       const D = ROOMS[rm.t], cx = (rm.c + rm.w / 2) * CW, top = -rm.r * CH - .25, s = this.scr(cx, top, 0); if (!s.ok || s.y < -40 || s.y > this.H + 40) continue;
       if (rm.t === 'raiz') continue;
@@ -108,8 +120,10 @@ const R = {
       if (rm.ready) { const b = this.scr(cx, -(rm.r + .55) * CH, .3); x.drawImage(this.spr(RES[D.res].e), b.x - 18, b.y - 18 - Math.abs(Math.sin(this.t * 4 + rm.id)) * 8, 36, 36); }
       if (!small) {
         const ws = workers(rm).length, cap = rm.t === 'puerta' ? 4 : capOf(rm);
-        let label = `${D.e} ${rm.lv > 1 ? '★'.repeat(rm.lv - 1) + ' ' : ''}${scale > 26 ? D.n : ''}${cap ? ' · ' + ws + '/' + cap : ''}`;
-        this.pill(s.x, s.y + 12, label, 'rgba(30,18,50,.78)', 10);
+        const idle = D.stat && !ws.length && rm.t !== 'puerta', dim = D.res && !powerOn() && rm.t !== 'generador';
+        let label = `${idle ? '💤 ' : dim ? '🌑 ' : ''}${D.e} ${rm.lv > 1 ? '★'.repeat(rm.lv - 1) + ' ' : ''}${scale > 30 && rm.w * scale * 3 > 150 ? D.n : ''}${cap ? ' · ' + ws + '/' + cap : ''}`;
+        this.x.font = '800 10px ui-rounded,system-ui,sans-serif'; const lw = this.x.measureText(label).width + 12;
+        if (free(s.x - lw / 2, s.y + 3, lw, 18)) this.pill(s.x, s.y + 12, label, idle ? 'rgba(120,60,20,.85)' : 'rgba(30,18,50,.78)', 10);
         if ((D.res || rm.t === 'faro' || rm.t === 'nido') && rm.prog > 0 && !rm.ready) { const bw = Math.min(90, rm.w * scale * 2.2), by = s.y + 26; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(s.x - bw / 2, by, bw, 5); x.fillStyle = rm.t === 'nido' ? '#f48fb1' : (RES[D.res] || { c:'#ffb300' }).c; x.fillRect(s.x - bw / 2, by, bw * rm.prog, 5); }
         if (rm.craft) { const p = clamp(1 - (rm.craft.end - now()) / (rm.craft.end - rm.craft.st), 0, 1); this.pill(s.x, s.y + 40, p >= 1 ? '🎁 ¡Listo!' : '🔨 ' + Math.round(p * 100) + '%', p >= 1 ? 'rgba(46,160,67,.95)' : 'rgba(120,80,40,.9)', 10); }
       }
@@ -128,19 +142,22 @@ const R = {
     return { x:p.x, y:p.y, c:Math.floor(p.x / CW), r:Math.floor(-p.y / CH) };
   },
   input() {
-    const cv = this.ov, P = new Map(); let drag = null, moved = false, pinch = null;
-    cv.addEventListener('pointerdown', e => { AU.init(); cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (P.size === 1) { drag = { x:e.clientX, y:e.clientY, tx:this.tx, ty:this.ty, yaw:this.yaw }; moved = false; } if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d:Math.hypot(a.x - b.x, a.y - b.y), dist:this.dist }; moved = true; } });
+    const cv = this.ov, P = new Map(); let drag = null, moved = false, pinch = null, lastTap = 0;
+    const start = (x, y) => { drag = { x, y, tx:this.tx, ty:this.ty, yaw:this.yaw, u:this.unitsPerPx() }; };
+    cv.addEventListener('pointerdown', e => { AU.init(); cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (P.size === 1) { start(e.clientX, e.clientY); moved = false; } if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d:Math.hypot(a.x - b.x, a.y - b.y) }; moved = true; } });
     cv.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x:e.clientX, y:e.clientY });
-      if (pinch && P.size === 2) { const [a, b] = [...P.values()]; this.dist = clamp(pinch.dist * pinch.d / Math.hypot(a.x - b.x, a.y - b.y), 6, 70); if (this.focus && this.dist > 22) UI.leaveRoom(); return; }
+      if (pinch && P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 10) { this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.d / d); pinch.d = d; } return; }
       if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 8) moved = true; if (!moved) return;
-      if (this.focus) { this.yaw = clamp(drag.yaw - dx * .006, -.9, .9); return; }
-      const k = this.dist / (this.H * .9); this.tx = clamp(drag.tx - dx * k * 1.1, 0, COLS * CW); this.ty = clamp(drag.ty + dy * k * 1.1, -(Math.max(...S.rooms.map(r => r.r)) + 3) * CH, 10);
+      if (this.focus) { this.yaw = clamp(drag.yaw - dx * .005, -.85, .85); return; }
+      this.tx = drag.tx - dx * drag.u; this.ty = drag.ty + dy * drag.u; this.clampGoal(); this.c.x = this.tx; this.c.y = this.ty; // pegado al dedo
     });
-    const up = e => { P.delete(e.pointerId); if (!P.size) { if (drag && !moved) this.tap(e.clientX, e.clientY); drag = null; pinch = null; } };
+    const up = e => { P.delete(e.pointerId); if (!P.size) { if (drag && !moved) { const t = performance.now(); if (t - lastTap < 280) { lastTap = 0; this.dbl(e.clientX, e.clientY); } else { lastTap = t; this.tap(e.clientX, e.clientY); } } drag = null; pinch = null; } else if (P.size === 1) { const [q] = [...P.values()]; start(q.x, q.y); pinch = null; } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); drag = null; pinch = null; });
-    cv.addEventListener('wheel', e => { e.preventDefault(); this.dist = clamp(this.dist * (e.deltaY > 0 ? 1.1 : .9), 6, 70); }, { passive:false });
+    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.12 : .89); }, { passive:false });
   },
+  // doble toque: dentro de una sala sale; fuera acerca la vista a ese punto
+  dbl(sx, sy) { if (this.focus) { UI.leaveRoom(); return; } this.zoomAt(sx, sy, .55); },
   tap(sx, sy) {
     if (!S) return;
     // iconos de recurso listo
@@ -149,9 +166,10 @@ const R = {
     if (this.build) { if (this.valid.some(([r, c]) => r === h.r && c === h.c)) { const rm = build(this.build, h.r, h.c); if (rm) { this.burst(sx, sy, '🪵', 8); UI.afterBuild(rm); } } else AU.err(); return; }
     // Brote tocado (en la sala abierta)
     if (this.focus) { let best = null, bd = 40; for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible || e.room !== this.focus) continue; const s = this.scr(e.m.position.x, e.m.position.y + .35, e.m.position.z), d = Math.hypot(s.x - sx, s.y - sy); if (d < bd) { bd = d; best = b; } } if (best) { AU.pop(); UI.brote(best.id); return; } }
-    if (h.y > 0) { AU.click(); UI.open('clan'); return; }
+    if (h.y > 0 && !this.focus) { AU.click(); UI.open('clan'); return; }
     const rm = h.c >= 0 && h.c < COLS && h.r >= 0 && roomAt(h.r, h.c);
-    if (rm && rm.t !== 'raiz') { AU.click(); UI.enterRoom(rm.id); }
+    if (rm && rm.t !== 'raiz') { if (rm.id !== this.focus) { AU.click(); UI.enterRoom(rm.id); } }
+    else if (this.focus) UI.leaveRoom();
   },
 };
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }

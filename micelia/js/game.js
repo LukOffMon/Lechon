@@ -105,7 +105,7 @@ function giveXP(b, n) {
 function assign(b, rm) {
   if (!b || b.kid || !home(b)) return false;
   if (rm) { if (rm.t === 'raiz') return false; const w = workers(rm).filter(x => x !== b); if (rm.t !== 'puerta' && w.length >= capOf(rm)) { emit('toast', { t:'La sala está llena', c:'bad' }); return false; } if (rm.t === 'puerta' && w.length >= 4) { emit('toast', { t:'La puerta admite 4 guardias', c:'bad' }); return false; } }
-  b.room = rm ? rm.id : null; AU.pop(); emit('brotes'); return true;
+  b.room = rm ? rm.id : null; stat('assigns'); AU.pop(); emit('brotes'); return true;
 }
 // el mejor sitio para cada Brote según su talento
 function bestRoomFor(b) { let best = null, bv = -1; for (const rm of S.rooms) { const D = ROOMS[rm.t]; if (!D.stat || rm.t === 'raiz') continue; if (workers(rm).filter(x => x !== b).length >= capOf(rm)) continue; const v = statOf(b, D.stat) + (D.res ? 1 : 0); if (v > bv) { bv = v; best = rm; } } return best; }
@@ -121,7 +121,7 @@ function caps() {
 function addRes(k, n) { const c = caps(); S.res[k] = clamp(S.res[k] + n, 0, c[k]); }
 const powerOn = () => S.res.luz > 0;
 const legendBonus = () => { const s = S.rooms.find(r => r.t === 'santuario' && workers(r).length); return s ? Math.min(.5, S.brotes.filter(b => b.lv >= 10).length * .01) : 0; };
-function cycleTime(rm) { const D = ROOMS[rm.t], sum = workers(rm).reduce((a, b) => a + statOf(b, D.stat), 0); return D.cyc / (1 + .06 * sum) / (1 + layerOf(rm.r).bonus) / (1 + legendBonus()); }
+function cycleTime(rm) { const D = ROOMS[rm.t], sum = workers(rm).reduce((a, b) => a + statOf(b, D.stat), 0); return D.cyc / (1 + .06 * sum) / (1 + layerOf(rm.r).bonus) / (1 + legendBonus()) / clanBonus() / evBonus(D.res); }
 function cycleAmount(rm) { const D = ROOMS[rm.t], w = workers(rm), hap = w.length ? w.reduce((a, b) => a + b.hap, 0) / w.length : 50; return Math.max(1, Math.round(D.base * rm.w * (1 + .5 * (rm.lv - 1)) * (.75 + hap / 200))); }
 const clanHap = () => { const a = adults(); return a.length ? a.reduce((x, b) => x + b.hap, 0) / a.length : 0; };
 function collect(rm) {
@@ -306,6 +306,7 @@ function tick(dt, offline) {
   S.rushT = (S.rushT || 0) + dt; if (S.rushT >= 300) { S.rushT = 0; S.rooms.forEach(r => { if (r.rush > 0) r.rush--; }); }
   if (!offline) { raidTick(dt); S.raidT -= dt; const protect = (S.stats.play || 0) < 1800 || pop() < 15; if (!S.raid && S.raidT <= 0 && !protect) startRaid(); else if (!S.raid && S.raidT <= 0) S.raidT = 600;
     if (Math.random() < dt / 2700 && pop() >= 12) { const cands = S.rooms.filter(r => !r.inc && ROOMS[r.t].res && r.r >= 3); if (cands.length) { const rm = pick(cands); startIncident(rm, rm.r >= 15 ? pick(['moho', 'topo']) : pick(['termita', 'polilla'])); } } }
+  if (!offline) evTick(dt);
   S.stats.play = (S.stats.play || 0) + dt; S.last = now();
   objT -= dt; if (objT <= 0) { objT = 1; checkObj(); }
 }
@@ -373,7 +374,7 @@ const OBJ = [];
 function refreshObj() { const O = S.obj; O.skipped = O.skipped || {}; O.act = O.act.filter(id => !O.done[id]); for (const o of OBJ) { if (O.act.length >= 3) break; if (!O.done[o.id] && !O.act.includes(o.id) && !(O.skipped[o.id] && now() - O.skipped[o.id] < 86400000)) O.act.push(o.id); } }
 const objById = id => OBJ.find(o => o.id === id);
 const objProg = o => { try { return Math.min(o.n, o.f()); } catch (e) { return 0; } };
-function checkObj() { let ready = 0; S.obj.act.forEach(id => { const o = objById(id); if (o && objProg(o) >= o.n) ready++; }); S.obj.ready = ready; }
+function checkObj() { tutCheck(); let ready = 0; S.obj.act.forEach(id => { const o = objById(id); if (o && objProg(o) >= o.n) ready++; }); S.obj.ready = ready; }
 // Cambiar un objetivo que no te guste (una vez cada 4 horas), para que nunca se quede atascado
 const SKIP_EVERY = 4 * 3600 * 1000;
 const canSkip = () => now() >= (S.obj.skipAt || 0);
@@ -396,4 +397,39 @@ function netRates() {
   const out = { luz:{ p:0, c:0 }, miel:{ p:0, c:0 }, savia:{ p:0, c:0 } }, A = adults().filter(home).length;
   for (const rm of S.rooms) { const D = ROOMS[rm.t]; if (D.res && out[D.res] && workers(rm).length) out[D.res].p += cycleAmount(rm) / cycleTime(rm) * 60; if (!(rm.t === 'raiz' || rm.t === 'puerta' || rm.t === 'generador')) out.luz.c += .006 * rm.w * rm.lv * 60; }
   out.miel.c = A * .008 * 60; out.savia.c = A * .008 * 60; return out;
+}
+
+// ---------- Bonificación de clan, eficiencia ----------
+const clanBonus = () => 1 + (S.clan.lv - 1) * .02;
+function roomEff(rm) { const D = ROOMS[rm.t]; if (!D.stat) return null; const ws = workers(rm), cap = capOf(rm); if (!cap) return null; return Math.round(ws.reduce((a, b) => a + Math.min(10, statOf(b, D.stat)), 0) / (cap * 10) * 100); }
+// ---------- Eventos de producción y mercader ----------
+const EVENTS = { lluvia:{ n:'Lluvia de esporas', e:'🌧️', d:'+50% de velocidad en los Generadores', res:'luz', dur:180 }, enjambre:{ n:'Enjambre feliz', e:'🐝', d:'+50% de velocidad en Panales e Invernaderos', res:'miel', dur:180 }, mercader:{ n:'Mercader escarabajo', e:'🪲', d:'Vende un objeto raro por ámbar', dur:180 } };
+const evBonus = res => S.ev && S.ev.end > now() && EVENTS[S.ev.k].res === res ? 1.5 : 1;
+function evTick(dt) {
+  if (S.ev && S.ev.end <= now()) S.ev = null;
+  S.evT = (S.evT === undefined ? 600 : S.evT) - dt;
+  if (!S.ev && S.evT <= 0 && pop() >= 8) { S.evT = rnd(900, 1800); const k = pick(Object.keys(EVENTS)); S.ev = { k, end:now() + EVENTS[k].dur * 1000 }; if (k === 'mercader') { const kind = Math.random() < .5 ? 'tool' : 'cape', r = Math.random() < .15 ? 2 : 1, pool = (kind === 'tool' ? TOOLS : CAPES).filter(x => x.r === r); S.ev.offer = { kind, k:pick(pool).k, r, price:r === 2 ? 1500 + pop() * 20 : 350 + pop() * 8 }; } emit('toast', { t:`${EVENTS[k].e} ¡${EVENTS[k].n}! ${EVENTS[k].d}`, c:'gold' }); AU.sparkle(); }
+}
+function buyOffer() { const o = S.ev && S.ev.offer; if (!o || o.sold) return false; if (S.amber < o.price) { emit('toast', { t:'Falta ámbar 🟠', c:'bad' }); AU.err(); return false; } if (S.inv.length >= caps().inv) { emit('toast', { t:'Inventario lleno', c:'bad' }); return false; } S.amber -= o.price; S.inv.push({ id:S.iid++, kind:o.kind, k:o.k }); o.sold = 1; stat('merchant'); AU.fanfare(); return true; }
+// aviso anticipado de la Torre vigía
+const raidWarn = () => !S.raid && S.raidT < 180 && S.rooms.some(r => r.t === 'vigia' && workers(r).length) && (S.stats.play || 0) >= 1800 && pop() >= 15;
+// ---------- Guía de Lumi (aprende jugando) ----------
+const TUT = [
+  { t:'Toca el icono que aparece sobre una sala para recoger lo que produjo', f:() => (S.stats.collects || 0) >= 1 },
+  { t:'Toca una sala para entrar y verla en 3D', f:() => (S.stats.visited || []).length >= 1 },
+  { t:'Dentro de una sala, toca ➕ para asignar a un Brote', f:() => (S.stats.assigns || 0) >= 1 },
+  { t:'Construye un segundo Nido de hojas (🔨 Construir)', f:() => countType('nido') >= 2 },
+  { t:'Envía a un Brote a explorar el Bosque (🌲 Explorar)', f:() => (S.stats.explores || 0) >= 1 },
+  { t:'Equipa una herramienta a un Brote (ficha › Equipo)', f:() => (S.stats.equips || 0) >= 1 },
+  { t:'Abre tu bellota sorpresa (🌰 a la derecha)', f:() => (S.stats.bellotas || 0) >= 1 },
+  { t:'Completa tu primera misión (🗺️ Misiones)', f:() => (S.stats.questsWon || 0) + (S.stats.quests || 0) >= 1 },
+];
+function tutCheck() { S.tut = S.tut || 0; while (S.tut < TUT.length && TUT[S.tut].f()) { S.tut++; S.amber += 40; clanXP(10); emit('toast', { t:`🌱 Guía de Lumi: ¡paso ${S.tut}/${TUT.length}! +40 🟠`, c:'good' }); AU.up(); if (S.tut === TUT.length) { S.bellotas++; emit('toast', { t:'🎓 ¡Guía completada! +1 bellota sorpresa', c:'gold' }); } } }
+// ---------- Regalo diario del Gran Hongo (con un día de gracia) ----------
+const DAILY = [{ e:'🟠', t:'150 ámbar', f:() => S.amber += 150 }, { e:'🧃', t:'2 tónicos', f:() => S.res.tonico = Math.min(caps().tonico, S.res.tonico + 2) }, { e:'🔩', t:'25 fragmentos', f:() => S.frag += 25 }, { e:'🟠', t:'400 ámbar', f:() => S.amber += 400 }, { e:'🧪', t:'1 elixir', f:() => S.res.elixir = Math.min(caps().elixir, S.res.elixir + 1) }, { e:'🔩', t:'60 fragmentos', f:() => S.frag += 60 }, { e:'🌰', t:'Bellota sorpresa', f:() => S.bellotas++ }];
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function dailyCheck() {
+  S.daily = S.daily || { d:'', n:0 }; const td = dayKey(now()); if (S.daily.d === td) return null;
+  if (S.daily.d !== dayKey(now() - 864e5) && S.daily.d !== dayKey(now() - 2 * 864e5)) S.daily.n = 0;
+  const i = S.daily.n % 7; DAILY[i].f(); S.daily.d = td; S.daily.n++; stat('dailies'); return i;
 }
