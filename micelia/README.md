@@ -29,3 +29,28 @@ Juego **original** de gestión de colonias en 3D para navegador. Diriges a los *
 
 ## Técnica
 HTML, CSS y JavaScript. El 3D usa Three.js r149 (en `vendor/`). Cada modelo se construye con primitivas low-poly y se une en una sola malla. El sonido se sintetiza con WebAudio. Los archivos llevan versión (`?v=`) para no mezclarse con copias viejas guardadas en la caché.
+
+## ⚖️ Jugabilidad justa (calibrada con simulador)
+El ritmo se midió con `node tools/sim.js <horas> activo|casual`. Es un jugador simulado que recoge, asigna, construye, mejora y defiende.
+
+| Población | Jugador activo | Jugador casual (~2 h/día) |
+|---|---|---|
+| 20 Brotes | ~4 h jugadas | día 2 |
+| 30 Brotes | ~11 h | día 4 |
+| 50 Brotes | ~18 h | día 6 |
+| 80 Brotes | ~29 h | día 8 |
+| 200 (máximo) | ~60 h | 2–3 semanas |
+
+Reglas que lo mantienen justo:
+- **Balance visible:** cada barra de recurso muestra el neto por minuto (producción menos consumo). Si la tocas, ves el desglose.
+- **Sin conexión, sin castigo:** se consume la mitad y los recursos nunca bajan de 10. No hay plagas ni incursiones mientras no juegas. Las salas terminan su ciclo y esperan a que las recojas, y la exploración y las misiones siguen avanzando.
+- **Apresurar** muestra el riesgo exacto. El riesgo sube si apresuras seguido y baja solo con el tiempo (−1 cada 5 min).
+- **Protección de principiante:** no hay incursiones hasta tener 15 Brotes y 30 minutos de juego. Su tamaño depende de la fuerza real de tus defensores.
+- **Sin muertes permanentes:** quien se desmaya se recupera al terminar la pelea o con un tónico.
+- **Crecimiento con límites:**
+  - Errantes en la Puerta hasta que construyes el Faro.
+  - Cada Brote descansa tras plantar una semilla, y el descanso aumenta con el tamaño del clan.
+  - Solo crecen unos pocos brotecitos a la vez, durante 3 h.
+  - Población máxima: 200.
+- **Objetivos que nunca bloquean:** puedes cambiar uno cada 4 horas.
+- **Nada se compra con dinero:** las bellotas sorpresa solo se ganan jugando.

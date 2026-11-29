@@ -21,7 +21,7 @@ function mkBrote(o = {}) {
 function newGame(clanName) {
   S = window.S = { v:1, created:now(), last:now(), clan:{ name:clanName || 'Clan de las Raíces', motto:'¡Raíces fuertes, hojas felices!', emb:{ shape:'escudo', icon:'🍄', c1:'#7e57c2', c2:'#ffd54f' }, lv:1, xp:0 },
     res:{ luz:80, miel:80, savia:80, tonico:3, elixir:1 }, amber:600, frag:0, rooms:[], rid:1, brotes:[], bid:1, inv:[], iid:1,
-    raid:null, raidT:900, quests:[], qid:1, cleared:{}, obj:{ done:{}, act:[] }, bellotas:1, stats:{ kills:{}, col:{} }, set:{ sfx:1, mus:1, q:'auto' }, tut:0 };
+    raid:null, raidT:2400, wanderT:300, quests:[], qid:1, cleared:{}, obj:{ done:{}, act:[] }, bellotas:1, stats:{ kills:{}, col:{} }, set:{ sfx:1, mus:1, q:'auto' }, tut:0 };
   addRoom('puerta', 0, 0, 2); addRoom('raiz', 0, 2, 1); addRoom('generador', 0, 3, 1); addRoom('nido', 0, 4, 1);
   addRoom('raiz', 1, 2, 1); addRoom('panal', 1, 3, 1); addRoom('savia', 1, 4, 1);
   const lead = mkBrote({ n:'Lumi de la Raíz', role:'Líder', hat:'corona', st:{ mus:3, vis:3, ani:5, ing:3, agi:3, suer:3 } });
@@ -44,14 +44,14 @@ function canBuild(t, r, c) {
   return !!(L || Rr);
 }
 const countType = t => S.rooms.filter(r => r.t === t).reduce((a, r) => a + r.w, 0);
-const roomCost = (t, r) => Math.round((ROOMS[t].cost || 100) * (1 + .3 * countType(t)) * layerOf(r).cost / 5) * 5;
+const roomCost = (t, r) => Math.round((ROOMS[t].cost || 100) * Math.pow(1.35, countType(t)) * layerOf(r).cost / 5) * 5;
 const upCost = rm => rm.t === 'puerta' ? [0, 400, 1600][rm.lv] || Infinity : Math.round((ROOMS[rm.t].cost || 100) * rm.w * [0, 2.5, 6][rm.lv] / 5) * 5 || Infinity;
 function build(t, r, c) {
   const D = ROOMS[t]; if (pop() < (D.pop || 0)) { emit('toast', { t:`Necesitas ${D.pop} Brotes`, c:'bad' }); return null; }
   if (!canBuild(t, r, c)) return null; const cost = roomCost(t, r);
   if (S.amber < cost) { emit('toast', { t:'Falta ámbar 🟠', c:'bad' }); AU.err(); return null; }
   S.amber -= cost; let rm = addRoom(t, r, c, 1); stat('built_' + t); mergeAround(rm); clanXP(8);
-  if (Math.random() < layerOf(r).risk * .5 && t !== 'raiz') startIncident(rm, pick(['termita', 'topo', 'moho'].slice(0, r >= 10 ? 3 : 2)));
+  if (Math.random() < layerOf(r).risk * .25 && t !== 'raiz') startIncident(rm, pick(['termita', 'topo', 'moho'].slice(0, r >= 10 ? 3 : 2)));
   AU.build(); emit('rooms'); return rm;
 }
 function mergeAround(rm) {
@@ -86,7 +86,9 @@ function roomPath() {
 // ---------- Brotes ----------
 const adults = () => S.brotes.filter(b => !b.kid);
 const pop = () => S.brotes.length;
-const popCap = () => S.rooms.filter(r => r.t === 'nido').reduce((a, r) => a + r.w * (6 + 2 * (r.lv - 1)), 0);
+const POP_MAX = 200;
+const kidsGrowing = () => S.brotes.filter(b => b.kid).length, kidCap = () => 2 + Math.floor(pop() / 40);
+const popCap = () => Math.min(POP_MAX, S.rooms.filter(r => r.t === 'nido').reduce((a, r) => a + r.w * (6 + 2 * (r.lv - 1)), 0));
 const gearB = b => { const c = b.capeItem && invItem(b.capeItem); return c ? CAPE[c.k].b : {}; };
 const statOf = (b, k) => Math.min(17, b.st[k] + (gearB(b)[k] || 0));
 const toolDmg = b => { const t = b.tool && invItem(b.tool); return t ? TOOL[t.k].dmg : 0; };
@@ -107,7 +109,8 @@ function assign(b, rm) {
 }
 // el mejor sitio para cada Brote según su talento
 function bestRoomFor(b) { let best = null, bv = -1; for (const rm of S.rooms) { const D = ROOMS[rm.t]; if (!D.stat || rm.t === 'raiz') continue; if (workers(rm).filter(x => x !== b).length >= capOf(rm)) continue; const v = statOf(b, D.stat) + (D.res ? 1 : 0); if (v > bv) { bv = v; best = rm; } } return best; }
-function autoAssign() { let n = 0; adults().filter(b => home(b) && !b.room).forEach(b => { const rm = bestRoomFor(b); if (rm) { b.room = rm.id; n++; } }); emit('brotes'); return n; }
+function autoAssign() { let n = 0;
+  if (pop() < popCap()) { const nid = S.rooms.find(r => r.t === 'nido' && workers(r).length < 2); if (nid) { const c = adults().filter(b => home(b) && !b.ko && (!b.room || !ROOMS[roomById(b.room).t].res || workers(roomById(b.room)).length > 1)).sort((a, b) => statOf(b, 'ani') - statOf(a, 'ani')).slice(0, 2 - workers(nid).length); c.forEach(b => { b.room = nid.id; n++; }); } } adults().filter(b => home(b) && !b.room).forEach(b => { const rm = bestRoomFor(b); if (rm) { b.room = rm.id; n++; } }); emit('brotes'); return n; }
 
 // ---------- recursos ----------
 function caps() {
@@ -158,7 +161,8 @@ function fightRoom(rm, foes, dt) {
 function endFight(rm) { workers(rm).filter(b => b.ko).forEach(b => { b.ko = 0; b.hp = Math.round(maxHp(b) * .3); }); }
 function startRaid() {
   const a = pick(RIVAL_A), name = 'Clan de los ' + a + ' ' + pick(RIVAL_B), k = pop() >= 30 && Math.random() < .25 ? 'sombra' : a === 'Avispas' ? 'avispa' : 'escarabajo';
-  const n = k === 'sombra' ? 1 : clamp(2 + Math.floor(pop() / 12), 2, 6);
+  const def = adults().map(b => 3 + toolDmg(b) * 1.2 + statOf(b, 'mus') * .4 + b.lv * .1).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
+  const n = k === 'sombra' ? 1 : clamp(Math.round(def / 14), 2, 6);
   const door = S.rooms.find(r => r.t === 'puerta'), vig = S.rooms.filter(r => r.t === 'vigia').reduce((x, r) => x + workers(r).length * r.lv, 0);
   S.raid = { name, emb:{ shape:pick(EMB_SHAPES).k, icon:pick(['⚔️', '🔥', '🌑', '🐝', '🪲', '💀']), c1:pick(PALETTE), c2:pick(PALETTE) }, foes:Array.from({ length:n }, () => mkFoe(k)), door:(150 * door.lv) * (1 + vig * .25), doorMax:(150 * door.lv) * (1 + vig * .25), at:door.id, path:roomPath().map(r => r.id), step:0, stolen:0, t:0, ko0:stat('ko', 0) };
   stat('raids'); AU.alarm(); emit('toast', { t:`⚔️ ¡Incursión del ${name}!`, c:'bad' }); emit('raid');
@@ -174,7 +178,7 @@ function raidTick(dt) {
   if (!alive && R.stay > 3 || R.stay > 25) { const take = Math.round(S.amber * .03); S.amber -= take; R.stolen += take; endFight(rm); R.stay = 0; R.step++; R.at = R.path[R.step]; if (!R.at) return raidEnd(false); emit('raid'); }
 }
 function raidEnd(win) {
-  const R = S.raid; S.raid = null; S.raidT = rnd(1500, 2700);
+  const R = S.raid; S.raid = null; S.raidT = rnd(2400, 4200);
   if (win) { const amb = 80 + pop() * 8 + R.stolen; S.amber += amb; S.frag += ri(5, 20); stat('raidsWon'); if (stat('ko', 0) === R.ko0) stat('raidsPerfect'); clanXP(40); if (Math.random() < .3) addItem(Math.random() < .5 ? 'tool' : 'cape', Math.random() < .2 ? 1 : 0); emit('toast', { t:`🏆 ¡Victoria contra el ${R.name}! +${amb} 🟠`, c:'gold' }); AU.fanfare(); }
   else emit('toast', { t:`💨 El ${R.name} se fue con ${R.stolen} 🟠`, c:'bad' });
   S.rooms.forEach(endFight); emit('raid'); emit('rooms');
@@ -277,8 +281,8 @@ function tick(dt, offline) {
       rm.inc.spread -= dt * (ws.filter(b => !b.ko).length ? 1 : 2); if (rm.inc.spread <= 0) { rm.inc.spread = 30; const g = grid(), nb = [g[rm.r * COLS + rm.c - 1], g[rm.r * COLS + rm.c + rm.w]].filter(n => n && !n.inc && n.t !== 'raiz' && n.t !== 'puerta'); if (nb.length && S.rooms.filter(r => r.inc).length < 3) startIncident(pick(nb), rm.inc.foes[0].k); }
       continue; }
     if (D.res && ws.length && !rm.ready && (P || rm.t === 'generador')) { rm.prog += dt / cycleTime(rm); if (rm.prog >= 1) { rm.prog = 1; rm.ready = 1; } }
-    if (rm.t === 'faro' && ws.length && P) { if (pop() < popCap()) { rm.prog += dt / cycleTime(rm); if (rm.prog >= 1) { rm.prog = 0; const b = mkBrote(); stat('faroArr'); emit('toast', { t:`🏮 ${b.n} llegó atraído por el Faro`, c:'good' }); emit('brotes'); } } }
-    if (rm.t === 'nido') { const ad = ws.filter(b => b.hap >= 55); if (ad.length >= 2 && pop() < popCap()) { const sum = ad.reduce((a, b) => a + statOf(b, 'ani'), 0); rm.prog += dt / (480 / (1 + .06 * sum)); if (rm.prog >= 1) { rm.prog = 0; const [p1, p2] = ad; const k = mkBrote({ kid:now() + 12 * 60000, skin:pick([p1.look.skin, p2.look.skin]) }); SK.forEach(s => k.st[s] = clamp(Math.round((p1.st[s] + p2.st[s]) / 2 + rnd(-1, 2)), 1, 10)); k.room = rm.id; stat('brotados'); emit('toast', { t:`🌱 ¡${p1.n.split(' ')[0]} y ${p2.n.split(' ')[0]} plantaron una semilla! Nació ${k.n}`, c:'gold' }); emit('brotes'); } } else rm.prog = Math.max(0, rm.prog - dt / 2000); }
+    if (rm.t === 'faro' && ws.length && P) { if (rm.prog === 0) rm.prog = 0.0001; if (pop() < popCap()) { if (!offline) rm.prog += dt / cycleTime(rm); if (rm.prog >= 1) { rm.prog = 0; const b = mkBrote(); stat('faroArr'); emit('toast', { t:`🏮 ${b.n} llegó atraído por el Faro`, c:'good' }); emit('brotes'); } } }
+    if (rm.t === 'nido') { const ad = ws.filter(b => b.hap >= 55 && now() >= (b.seedCd || 0)); if (ad.length >= 2 && pop() < popCap() && kidsGrowing() < kidCap()) { const sum = ad.reduce((a, b) => a + statOf(b, 'ani'), 0); if (!offline) rm.prog += dt / (1800 / (1 + .05 * sum)); if (rm.prog >= 1) { rm.prog = 0; const [p1, p2] = ad; p1.seedCd = p2.seedCd = now() + 3 * 3600000 * (1 + pop() / 25); const k = mkBrote({ kid:now() + 3 * 3600000, skin:pick([p1.look.skin, p2.look.skin]) }); SK.forEach(s => k.st[s] = clamp(Math.round((p1.st[s] + p2.st[s]) / 2 + rnd(-1, 2)), 1, 10)); k.room = rm.id; stat('brotados'); emit('toast', { t:`🌱 ¡${p1.n.split(' ')[0]} y ${p2.n.split(' ')[0]} plantaron una semilla! Nació ${k.n}`, c:'gold' }); emit('brotes'); } } else rm.prog = Math.max(0, rm.prog - dt / 2000); }
     if (D.train && P) for (const b of ws) { if (b.st[D.train] >= 10) continue; b.tp[D.train] = (b.tp[D.train] || 0) + dt * (1 + .3 * (rm.lv - 1)) / (90 * (b.st[D.train] + 1)); if (b.tp[D.train] >= 1) { b.tp[D.train] = 0; b.st[D.train]++; stat('trained'); emit('toast', { t:`${STATS[D.train].e} ${b.n}: ${STATS[D.train].n} ${b.st[D.train]}`, c:'good' }); } }
   }
   // Brotes: salud, felicidad, crecimiento
@@ -295,8 +299,13 @@ function tick(dt, offline) {
   }
   // exploración y misiones (tiempo real)
   for (const b of S.brotes) if (b.exp) { const E = b.exp; if (E.ret) { if (now() >= E.ret) expArrive(b); } else while (now() - E.last >= 60000) { E.last += 60000; expStep(b); if (!b.exp || b.exp.ret) break; } }
-  if (!offline) { raidTick(dt); S.raidT -= dt; if (!S.raid && S.raidT <= 0 && pop() >= 10) startRaid(); else if (!S.raid && S.raidT <= 0) S.raidT = 600;
-    if (Math.random() < dt / 900 && pop() >= 8) { const cands = S.rooms.filter(r => !r.inc && ROOMS[r.t].res && r.r >= 3); if (cands.length) { const rm = pick(cands); startIncident(rm, rm.r >= 15 ? pick(['moho', 'topo']) : pick(['termita', 'polilla'])); } } }
+  // Brotes errantes llegan a la puerta mientras haya sitio (el Faro los atrae más rápido)
+  S.wanderT = (S.wanderT === undefined ? 300 : S.wanderT) - (offline ? 0 : dt);
+  if (S.wanderT <= 0) { S.wanderT = 600 + pop() * 70; if (pop() < popCap() && pop() < 25 && !S.rooms.some(r => r.t === 'faro')) { const b = mkBrote(); stat('wander'); if (!offline) emit('toast', { t:`🚪 ${b.n} llegó a la Puerta buscando un hogar`, c:'good' }); emit('brotes'); } }
+  // el riesgo de apresurar se olvida con el tiempo
+  S.rushT = (S.rushT || 0) + dt; if (S.rushT >= 300) { S.rushT = 0; S.rooms.forEach(r => { if (r.rush > 0) r.rush--; }); }
+  if (!offline) { raidTick(dt); S.raidT -= dt; const protect = (S.stats.play || 0) < 1800 || pop() < 15; if (!S.raid && S.raidT <= 0 && !protect) startRaid(); else if (!S.raid && S.raidT <= 0) S.raidT = 600;
+    if (Math.random() < dt / 2700 && pop() >= 12) { const cands = S.rooms.filter(r => !r.inc && ROOMS[r.t].res && r.r >= 3); if (cands.length) { const rm = pick(cands); startIncident(rm, rm.r >= 15 ? pick(['moho', 'topo']) : pick(['termita', 'polilla'])); } } }
   S.stats.play = (S.stats.play || 0) + dt; S.last = now();
   objT -= dt; if (objT <= 0) { objT = 1; checkObj(); }
 }
@@ -361,10 +370,14 @@ const OBJ = [];
   add('dentro', 'Entra en 10 salas distintas para verlas en 3D', 1, () => (S.stats.visited || []).length || 0, 10, 60);
   OBJ.sort((a, b) => a.d - b.d);
 })();
-function refreshObj() { const O = S.obj; O.act = O.act.filter(id => !O.done[id]); for (const o of OBJ) { if (O.act.length >= 3) break; if (!O.done[o.id] && !O.act.includes(o.id)) O.act.push(o.id); } }
+function refreshObj() { const O = S.obj; O.skipped = O.skipped || {}; O.act = O.act.filter(id => !O.done[id]); for (const o of OBJ) { if (O.act.length >= 3) break; if (!O.done[o.id] && !O.act.includes(o.id) && !(O.skipped[o.id] && now() - O.skipped[o.id] < 86400000)) O.act.push(o.id); } }
 const objById = id => OBJ.find(o => o.id === id);
 const objProg = o => { try { return Math.min(o.n, o.f()); } catch (e) { return 0; } };
 function checkObj() { let ready = 0; S.obj.act.forEach(id => { const o = objById(id); if (o && objProg(o) >= o.n) ready++; }); S.obj.ready = ready; }
+// Cambiar un objetivo que no te guste (una vez cada 4 horas), para que nunca se quede atascado
+const SKIP_EVERY = 4 * 3600 * 1000;
+const canSkip = () => now() >= (S.obj.skipAt || 0);
+function skipObj(id) { if (!canSkip()) return false; const O = S.obj; O.skipped = O.skipped || {}; O.skipped[id] = now(); O.act = O.act.filter(x => x !== id); O.skipAt = now() + SKIP_EVERY; const nxt = OBJ.find(o => !O.done[o.id] && !O.act.includes(o.id) && !(O.skipped[o.id] && now() - O.skipped[o.id] < 86400000)); if (nxt) O.act.push(nxt.id); return true; }
 function claimObj(id) { const o = objById(id); if (!o || objProg(o) < o.n) return null; S.obj.done[id] = 1; S.amber += o.rw; clanXP(50); const bel = o.d >= 4 && Math.random() < .45; if (bel) S.bellotas++; stat('objDone'); refreshObj(); AU.fanfare(); return { o, bel }; }
 
 // ---------- guardado ----------
@@ -376,4 +389,11 @@ function importData(text) {
   text = (text || '').trim(); let o; try { o = JSON.parse(text); } catch (e) { try { o = JSON.parse(decodeURIComponent(escape(atob(text)))); } catch (e2) { throw new Error('No es una copia válida'); } }
   if (!o || o.app !== 'Micelia' || !o.data || !o.data.rooms) throw new Error('Este archivo no es de Micelia');
   return { data:fix(o.data), ok:hashStr(JSON.stringify(o.data)).toString(16) === o.sum, clan:o.clan, fecha:o.fecha };
+}
+
+// Balance por minuto de cada recurso: lo que producen las salas con su gente menos lo que consume el clan
+function netRates() {
+  const out = { luz:{ p:0, c:0 }, miel:{ p:0, c:0 }, savia:{ p:0, c:0 } }, A = adults().filter(home).length;
+  for (const rm of S.rooms) { const D = ROOMS[rm.t]; if (D.res && out[D.res] && workers(rm).length) out[D.res].p += cycleAmount(rm) / cycleTime(rm) * 60; if (!(rm.t === 'raiz' || rm.t === 'puerta' || rm.t === 'generador')) out.luz.c += .006 * rm.w * rm.lv * 60; }
+  out.miel.c = A * .008 * 60; out.savia.c = A * .008 * 60; return out;
 }
