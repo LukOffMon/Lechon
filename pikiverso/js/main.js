@@ -3,6 +3,10 @@
 const Main = {
   pick:'selva', last:0, saveT:0,
   boot() {
+    try { this.boot3d(); window.__booted = true; }
+    catch (e) { console.error(e); window.__bootFail(e.noWebGL ? 'Tu celular o navegador no pudo activar los gráficos 3D (WebGL).' : null); }
+  },
+  boot3d() {
     R.init($('cv'));
     // estado temporal para dibujar el fondo del título
     setState(newState('selva', 'demo')); S.set.view = '3d'; S.set.zoom = 1.1;
