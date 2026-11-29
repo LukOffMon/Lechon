@@ -7,7 +7,10 @@ Plan de ideas posteriores, ordenado por versiones. La regla de oro se mantiene e
 ## v1.0 — Lanzamiento (este PR) ✅
 6 mundos · 48 especies · 192 variantes · vistas 2D/2.5D/3D · tienda + bazar separado · Pase Salvaje gratis · misiones infinitas, diarias e historia · ~100 logros · huevos sorpresa · Gran Migración · exportar/importar copia · música y sonidos sintetizados.
 
-## v1.5 (esta actualización) ✅
+## v3 — Juego justo (esta actualización) ✅
+Economía calibrada con simulador · caja por mundo + Fama · requisitos de mundo · felicidad · cuidadores con nombre/rasgo/nivel · expediciones · incidentes · garantía en huevos · día de gracia · recuperación del pase · pack de agradecimiento para jugadores anteriores.
+
+## v1.5 ✅
 3D genuino con Three.js · mapa 20×20 con plaza, estanque, criadero, bazar y ruleta · criadero de híbridos con temporizadores · 12 mascotas con ventajas · ruleta y premio diario · 18 monumentos de lugares · vallas y kioscos que evolucionan con el nivel.
 
 ## v1.1 — Pulido y calidad de vida

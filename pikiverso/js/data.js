@@ -114,6 +114,7 @@ const XDECOS = [
   // exclusivas de temporada (solo Pase Salvaje)
   { id:'s_flor', e:'🌺', n:'Hibisco de temporada', c:22, b:0, ex:1 }, { id:'s_hielo', e:'🧊', n:'Cubo de hielo eterno', c:22, b:0, ex:1 },
   { id:'s_sol', e:'🌞', n:'Sol sonriente', c:22, b:0, ex:1 }, { id:'s_concha', e:'🐚', n:'Concha gigante', c:22, b:0, ex:1 },
+  { id:'pionero', e:'🏆', n:'Trofeo del Pionero', c:30, b:0, ex:1, sz:1.2 },
   { id:'s_dulce', e:'🍰', n:'Pastel monumental', c:22, b:0, ex:1 }, { id:'s_volcan', e:'🌋', n:'Mini volcán', c:22, b:0, ex:1, sz:1.3 },
 ];
 // Monumentos de lugares: uno por mundo y nivel (se compran con Pikitinis en Tienda › Lugares)
@@ -153,7 +154,7 @@ const HATS = [
   { id:'💎', n:'Diamante', b:90 }, { id:'🎧', n:'Audífonos', b:40 },
   // exclusivos de temporada
   { id:'🌟', n:'Estrella de temporada', ex:1 }, { id:'🍀', n:'Trébol de la suerte', ex:1 }, { id:'🔥', n:'Llamita', ex:1 },
-  { id:'💫', n:'Aura mareo', ex:1 }, { id:'🪸', n:'Coral', ex:1 }, { id:'🍬', n:'Caramelo', ex:1 },
+  { id:'💫', n:'Aura mareo', ex:1 }, { id:'🎖️', n:'Medalla de Pionero', ex:1 }, { id:'🪸', n:'Coral', ex:1 }, { id:'🍬', n:'Caramelo', ex:1 },
 ];
 const HAT = {}; HATS.forEach(h => HAT[h.id] = h);
 

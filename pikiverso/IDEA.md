@@ -105,3 +105,43 @@ Sonido 100% sintetizado: monedas, compras, fanfarrias, voces distintas por espec
 
 ## 15. Por qué puede triunfar
 Mezcla la satisfacción numérica de los idle (números que explotan, hitos ×2) con el encanto de un parque vivo lleno de animales, coleccionismo con rarezas, un pase gratis que da motivo para volver cada día y la promesa honesta de **cero micropagos** — algo que los jugadores agradecen y recomiendan.
+
+## 16. Juego justo y progreso real (actualización v3)
+Inspirado en lo mejor de **Fallout Shelter**: cuidar a tu gente da resultados, el tiempo real crea motivos para volver y nada te castiga por tener vida fuera del juego.
+
+**Economía calibrada con un simulador de jugador** (`tools/sim.js`). Antes un jugador óptimo abría los 6 mundos en 22 minutos; ahora:
+
+| Hito | Jugador muy activo | Jugador casual (2,5 h/día) |
+|---|---|---|
+| 8 hábitats del primer mundo | ~1,3 h | día 1 |
+| Segundo mundo | ~6,5 h | día 3 |
+| Primera Gran Migración | ~7,5 h | día 3 |
+| Tercer mundo | ~42 h | día 13 |
+| Quinto mundo | ~130 h | día 31 |
+| Sexto mundo | ~200 h | día ~50 |
+| A las 300 h | sigue habiendo progreso | — |
+
+**Cómo se consigue:**
+- Cada mundo tiene **su propia caja de Pikitinis** (como las minas de Idle Miner), y la **Fama** (niveles de tus otros mundos) acelera cada parque nuevo sin romper la economía.
+- Para abrir un mundo hay que **dominar el anterior**: sus 8 hábitats tienen que estar en el nivel requerido (20, 40, 55, 70 o 85) y además se pide un nivel mínimo de jugador.
+- Los multiplicadores son moderados: mejoras ×2, logros +0,5 %, nivel +1 %, híbridos +1 %, frenesí ×3.
+
+**Profundidad tipo Fallout Shelter:**
+- **Felicidad** de cada hábitat. Produce entre ×0,8 y ×1,2 y sube acariciando, con un festín o con un cuidador. Nunca baja del 50 % mientras no juegas.
+- **Cuidadores con nombre, rasgo y nivel** (Experto, Cariñoso, Veloz, Explorador, Suertudo). Suben hasta Nv 20 trabajando.
+- **Expediciones** de 30 min, 2 h u 8 h que traen botín y siguen corriendo sin conexión.
+- **Incidentes amables**: un animal escapado o un niño perdido. Si no los atiendes, se resuelven solos.
+
+**Reglas de justicia:**
+- Probabilidades de los huevos publicadas, con **garantía**: Dorado cada 30 huevos y Arcoíris cada 150.
+- Un día de gracia en las rachas.
+- Recuperación del pase: +50 % de XP si vas atrasado.
+- Límite claro de ganancias sin conexión.
+- Cero pagos.
+
+**Agradecimiento a quienes jugaron antes:** al cargar una partida anterior a v3 se entrega un pack que escala con las horas jugadas:
+- Hasta 600 ✨, 15 huevos y 80 galletas.
+- 2 h de turbo y la Gatita Miau.
+- Medalla de Pionero exclusiva, Trofeo del Pionero y título «Pionero del Pikiverso».
+
+Se conservan niveles, mundos, colección y cosméticos. Solo la caja se ajusta a 6 h del nuevo ritmo.

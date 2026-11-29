@@ -23,7 +23,7 @@ const Main = {
     else { tick(dt); this.saveT -= dt; if (this.saveT <= 0) { this.saveT = 10; save(); } UI.frame(dt); }
     R.update(dt); R.draw();
   },
-  catchUp() { const sec = (now() - S.last) / 1000; if (sec > 5) { const o = offline(sec); UI.offline(o); } },
+  catchUp() { const sec = (now() - S.last) / 1000; if (sec > 5) { const o = offline(sec); UI.later(() => UI.offline(o)); } },
   floaties() { let h = ''; const all = Object.values(SPECIES); for (let i = 0; i < 14; i++) { const s = all[Math.floor(Math.random() * all.length)]; h += `<span class="floaty" style="left:${Math.random() * 95}%;animation-duration:${9 + Math.random() * 10}s;animation-delay:-${Math.random() * 15}s;font-size:${26 + Math.random() * 26}px">${s.e}</span>`; } return h; },
   title() {
     const saved = loadLocal();
@@ -55,7 +55,7 @@ const Main = {
     R.cam = { x:10, y:10 }; R.resetWorld(); R.resize(); UI.syncSide(); AU.init(); AU.apply(); AU.music(S.cur); UI.hud();
     const lg = loginCheck();
     if (fresh) { save(); setTimeout(() => UI.npc('lulu'), 500); }
-    else { this.catchUp(); if (lg) setTimeout(() => UI.calendar(lg), $('modal').classList.contains('hidden') ? 400 : 4000); }
+    else { const gift = veteranGift(); this.catchUp(); if (gift) { save(); UI.later(() => UI.news(gift)); } if (lg) UI.later(() => UI.calendar(lg)); }
   },
 };
 Main.boot();

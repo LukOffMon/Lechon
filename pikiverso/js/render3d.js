@@ -293,7 +293,7 @@ const R = {
     }
     this.vis = this.vis.filter(v => { if (v.life > 0) return true; this.layers.act.remove(v.m); return false; });
     for (const n of this.npcs) { this.stepWalker(n, dt); this.place(n.m, n.x, n.y, Math.abs(Math.sin(n.ph)) * .07, n.f, n.ph ? Math.sin(n.ph * 2) * .04 : 0); n.talk -= dt; if (n.talk <= 0) { n.talk = 9 + Math.random() * 14; n.say = NPCS[n.id].l[Math.floor(Math.random() * NPCS[n.id].l.length)]; n.sayT = 3.5; } n.sayT = (n.sayT || 0) - dt; }
-    this.updPet(dt); this.updHyb(dt);
+    this.updPet(dt); this.updHyb(dt); this.updInc(dt);
     // monedas sobre los hábitats
     PLOTS.forEach((p, i) => { const h = W.hab[i], c = this.coins[i], show = h.l && !h.k && h.t > 0; c.visible = !!show; if (!show) return; const full = RATES[S.cur] && h.t >= RATES[S.cur].hab[i] * tankSec() * .98; c.position.set(p.x + 1.5, 1.4 + Math.abs(Math.sin(this.t * (full ? 5 : 2.5) + i)) * .25, p.y + 1.5); c.rotation.y = this.t * 3; c.scale.setScalar(full ? 1.6 : 1.1); });
     // decoración que gira, edificios
@@ -332,6 +332,25 @@ const R = {
     }
     const u = P.m.userData; this.place(P.m, P.x, P.y, (u.fly ? .5 + Math.sin(this.t * 3) * .1 : 0) + (P.ph ? Math.abs(Math.sin(P.ph)) * .15 : 0) + (P.j > 0 ? Math.sin((1 - P.j / .6) * Math.PI) * .6 : 0), P.f, P.ph ? Math.sin(P.ph * 2) * .06 : 0);
     P.j = Math.max(0, (P.j || 0) - dt);
+  },
+  // Incidentes amables (como los de Fallout Shelter, pero sin castigo): si no los atiendes, se resuelven solos
+  incT:200, inc:null,
+  updInc(dt) {
+    const W = S.worlds[S.cur];
+    if (!this.inc) { this.incT -= dt; if (this.incT > 0 || S.mis.story < 4) return; this.incT = 240 + Math.random() * 240;
+      const owned = W.hab.map((h, i) => h.l ? i : -1).filter(i => i >= 0); if (!owned.length) return;
+      const keys = Object.keys(PATHN).filter(k => k !== ENTRANCE.x + ',' + ENTRANCE.y), [x, y] = keys[Math.floor(Math.random() * keys.length)].split(',').map(Number);
+      if (Math.random() < .6) { const i = owned[Math.floor(Math.random() * owned.length)], sk = WK[S.cur].sp[i][0], m = M3.animal(sk); this.layers.act.add(m); this.inc = this.walker({ type:'escape', i, sk, m, cx:x, cy:y, sp:1.6, life:45 }); UI.toast({ t:`🚨 ¡Se escapó ${SPECIES[sk].n}! Tócalo para devolverlo`, c:'bad' }); AU.voice(SPECIES[sk]); }
+      else { const m = M3.person(0, ''); m.scale.setScalar(.75); this.layers.act.add(m); this.inc = this.walker({ type:'lost', m, cx:x, cy:y, sp:.4, life:50 }); UI.toast({ t:'😭 Un niño se perdió en el parque. ¡Ayúdalo!' }); }
+      return; }
+    const v = this.inc; this.stepWalker(v, dt); v.life -= dt; this.place(v.m, v.x, v.y, Math.abs(Math.sin(v.ph)) * .15, v.f, 0);
+    if (v.life <= 0) { this.layers.act.remove(v.m); this.inc = null; UI.toast({ t:v.type === 'escape' ? `${SPECIES[v.sk].e} volvió solito a su hábitat` : 'Sus papás lo encontraron 🙂' }); }
+  },
+  solveInc(sx, sy) {
+    const v = this.inc; if (!v) return; this.layers.act.remove(v.m); this.inc = null;
+    if (v.type === 'escape') { const val = Math.max(50, curRate() * 60); gain(val); S.brillos += 2; S.worlds[S.cur].hab.forEach(h => { if (h.l) h.hp = Math.min(1, (h.hp || 1) + .1); }); this.floater(sx, sy - 30, '+' + fmt(val) + ' +2✨'); UI.toast({ t:`🎉 ¡Devolviste a ${SPECIES[v.sk].n}! Todo el parque está más feliz`, c:'good' }); }
+    else { S.brillos += 3; passXP(20); this.floater(sx, sy - 30, '+3 ✨'); UI.toast({ t:'🤗 ¡Niño de vuelta con su familia! +3 ✨', c:'good' }); }
+    S.stats.vip++; AU.fanfare(); this.burst(sx, sy, '💖', 8, 140);
   },
   updHyb(dt) {
     for (const h of this.hybs) {
@@ -403,7 +422,7 @@ const R = {
     PLOTS.forEach((p, i) => {
       const h = Ws.hab[i], front = p.y < 10 ? 3.4 : -.4;
       if (!h.l) { if (i === 0 || Ws.hab[i - 1].l) { const c = HC0(wi(S.cur), i); lab(p.x + 1.5, 2.3, p.y + 1.5, `${Wd.sp[i][2]} ${Wd.sp[i][1]} · 🪙 ${fmt(c)}`, S.piki >= c ? 'rgba(46,160,67,.95)' : 'rgba(30,20,60,.85)'); } }
-      else { lab(p.x + 1.5, 0, p.y + front, `${Wd.sp[i][2]} Nv ${h.l}${h.k ? ' 👷' : ''}`, ['rgba(91,42,134,.92)', 'rgba(25,118,210,.92)', 'rgba(230,145,0,.95)', 'rgba(0,150,170,.95)'][this.habTier(h.l)]);
+      else { const hp = h.hp === undefined ? 1 : h.hp; lab(p.x + 1.5, 0, p.y + front, `${Wd.sp[i][2]} Nv ${h.l}${h.k ? ' 👷' : ''}${hp < .45 ? ' 😢' : hp < .65 ? ' 😐' : ''}`, ['rgba(91,42,134,.92)', 'rgba(25,118,210,.92)', 'rgba(230,145,0,.95)', 'rgba(0,150,170,.95)'][this.habTier(h.l)]);
         if (!h.k && RATES[S.cur] && h.t >= RATES[S.cur].hab[i] * tankSec() * .98) lab(p.x + 1.5, 2.3, p.y + 1.5, '¡Lleno! Toca 🪙', 'rgba(220,40,60,.95)'); }
     });
     STALLPOS.forEach((sp, j) => { const l = Ws.st[j]; if (l) lab(sp.x + .5, 0, sp.y + .5, 'Nv ' + l, 'rgba(239,108,0,.92)', 10); else if (Ws.hab.some(h => h.l) && (j === 0 || Ws.st[j - 1])) { const c = SC0(wi(S.cur), j); lab(sp.x + .5, 1.5, sp.y + .5, '🪙 ' + fmt(c), S.piki >= c ? 'rgba(46,160,67,.95)' : 'rgba(30,20,60,.85)', 10); } });
@@ -413,6 +432,7 @@ const R = {
     lab(BUILD.R.x + .5, 2.1, BUILD.R.y + .5, spinReady() ? '🎡 ¡Giro gratis!' : '🎡 ' + fmtTime((S.spin - now()) / 1000), spinReady() ? 'rgba(229,57,53,.95)' : 'rgba(30,20,60,.8)', 10);
     for (const n of this.npcs) { const top = n.m.userData.top.y * 1.15 + .25, s = this.scr(n.x, top, n.y); if (!s.ok) continue; const st = UI.npcState(n.id); if (st) x.drawImage(this.spr(st), s.x - 12, s.y - 30 - Math.abs(Math.sin(this.t * 4)) * 6, 24, 24); if (n.sayT > 0) this.say(s.x, s.y - 4, n.say); else if (S.set.zoom >= 1.25) this.pill(s.x, s.y - 8, NPCS[n.id].n, NPCS[n.id].c, '#fff', 10); }
     if (this.pet && S.set.zoom >= 1.1) { const s = this.scr(this.pet.x, .9, this.pet.y); if (s.ok) this.pill(s.x, s.y, `${PET[this.pet.id].e} Nv ${petLvl(this.pet.id)}`, 'rgba(236,64,122,.9)', '#fff', 10); }
+    if (this.inc) { const s = this.scr(this.inc.x, 1.1, this.inc.y); if (s.ok) x.drawImage(this.spr(this.inc.type === 'escape' ? '❗' : '😭'), s.x - 14, s.y - 30 - Math.abs(Math.sin(this.t * 6)) * 8, 28, 28); }
     for (const v of this.vis) if (v.bub || v.vip) { const s = this.scr(v.x, 1.15, v.y); if (s.ok) x.drawImage(this.spr(v.bub || '👑'), s.x - 11, s.y - 22, 22, 22); }
     this.drawWeather();
     for (const p of this.parts) {
@@ -462,6 +482,7 @@ const R = {
   tap(sx, sy) {
     if (!S) return; this.updCam();
     const pick = [], add = (x, y, z, h, k, ref, pri = 0) => { const s = this.scr(x, y + h / 2, z); if (!s.ok) return; const r = Math.max(26, this.pxSize(x, y, z, h) * .75), d = Math.hypot(s.x - sx, s.y - sy); if (d < r) pick.push({ d:d - pri * 30, k, ref }); };
+    if (this.inc) add(this.inc.x, 0, this.inc.y, .8, 'inc', this.inc, 2);
     if (this.bf) add(this.bfMesh.position.x, this.bfMesh.position.y - .3, this.bfMesh.position.z, .8, 'bf', null, 3);
     PLOTS.forEach((p, i) => { if (this.coins[i].visible) add(this.coins[i].position.x, this.coins[i].position.y - .3, this.coins[i].position.z, .6, 'coin', i, 2); });
     if (!this.deco) {
@@ -475,10 +496,11 @@ const R = {
     if (h) {
       if (h.k === 'bf') { const s = this.scr(this.bfMesh.position.x, this.bfMesh.position.y, this.bfMesh.position.z); UI.butterfly(s.x, s.y); this.bf = null; this.bfT = 70 + Math.random() * 140; return; }
       if (h.k === 'coin') { this.collectAt(h.ref); return; }
-      if (h.k === 'vip') { h.ref.vip = false; this.layers.act.remove(h.ref.m); h.ref.m = M3.person(1, ''); this.layers.act.add(h.ref.m); const v = Math.max(50, RATES.total * 25); gain(v); S.stats.vip++; passXP(10); AU.sparkle(); this.burst(sx, sy - 20, '⭐', 8); this.floater(sx, sy - 40, '👑 +' + fmt(v)); return; }
+      if (h.k === 'inc') { this.solveInc(sx, sy); return; }
+      if (h.k === 'vip') { h.ref.vip = false; this.layers.act.remove(h.ref.m); h.ref.m = M3.person(1, ''); this.layers.act.add(h.ref.m); const v = Math.max(50, curRate() * 25); gain(v); S.stats.vip++; passXP(10); AU.sparkle(); this.burst(sx, sy - 20, '⭐', 8); this.floater(sx, sy - 40, '👑 +' + fmt(v)); return; }
       if (h.k === 'npc') { AU.pop(); UI.npc(h.ref); return; }
       if (h.k === 'pet') { h.ref.j = .6; AU.voice({ k:'pet', v:'squeak', p:1200 }); this.burst(sx, sy - 20, '💕', 5, 90); UI.open('shop', 'pets'); return; }
-      if (h.k === 'an') { const a = h.ref; if (a.cd > 0) return; a.cd = .35; a.j = .6; const v = pet(a.sp); this.burst(sx, sy - 20, '💖', 4, 90); this.floater(sx, sy - 40, '+' + fmt(v)); return; }
+      if (h.k === 'an') { const a = h.ref; if (a.cd > 0) return; a.cd = .35; a.j = .6; const v = pet(a.sp, a.i); this.burst(sx, sy - 20, '💖', 4, 90); this.floater(sx, sy - 40, '+' + fmt(v)); return; }
       if (h.k === 'hyb') { h.ref.j = .6; AU.voice({ k:'hy', v:'chirp', p:900 }); this.burst(sx, sy - 20, '🧬', 4, 90); UI.toast({ t:`🧬 ${hybName(h.ref.k)} ${hybEmoji(h.ref.k)}` }); return; }
     }
     const g = this.ground(sx, sy); if (!g) return; const tx = Math.floor(g.x), ty = Math.floor(g.y);

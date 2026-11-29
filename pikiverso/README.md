@@ -17,3 +17,6 @@ Más → 💾 Guardar: descarga un `.json` o copia un código; impórtalo en cua
 
 ## Técnica
 HTML + CSS + JavaScript. 3D con Three.js r149 (incluido en `vendor/`, ~150 KB comprimido): todos los modelos (48 animales, NPCs, mascotas, árboles, edificios, decoración, sombreros) se construyen con primitivas low-poly y se "hornean" en una sola malla por objeto. Sonido sintetizado con WebAudio. El progreso se guarda en el navegador (localStorage) y se puede exportar.
+
+## Balance
+`node tools/ritmo-activo.js 120` y `node tools/ritmo-casual.js 40` simulan a un jugador y muestran cuándo alcanza cada hito. Úsalos antes de cambiar `ECON` en `js/game.js`.
