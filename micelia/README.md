@@ -1,0 +1,31 @@
+# 🍄 Micelia: el Clan de las Raíces
+
+Juego **original** de gestión de colonias en 3D para navegador. Diriges a los *Brotes*, unas criaturitas con una hoja en la cabeza que excavan su ciudad bajo un hongo gigante. **Gratis, sin micropagos ni anuncios.**
+
+- 🎮 Jugar: abre `index.html` (no necesita servidor).
+- 💾 La partida se guarda en el navegador y se puede exportar o importar (Más → Guardar).
+
+## Qué hay dentro
+- **Colonia en corte 3D** con 20 tipos de sala. Las salas iguales se fusionan hasta 3 de ancho y suben 3 niveles. Se excava por 5 capas (tierra, arcilla, piedra, cristal y magma); las profundas rinden más, pero traen más peligros.
+- **Entrar en cada sala:** tócala para ver su interior completo en 3D, con muebles y Brotes trabajando. Arrastra para girarla y pellizca para salir.
+- **Brotes** con 6 talentos (Músculo, Vista, Ánimo, Ingenio, Agilidad y Suerte), nivel, salud y felicidad. Llevan herramientas y capas, y se personalizan: nombre, título, gorro (12), colores, piel y cara.
+- **Recursos** (Luz de esporas, Miel, Savia, Tónicos, Elixir, Ámbar y Fragmentos) y producción por ciclos.
+  - Se recoge tocando el icono que aparece sobre la sala.
+  - **Apresurar** termina el ciclo al instante, pero puede desatar una plaga.
+- **Plagas**: termitas, polillas, moho y topos. Se extienden a las salas vecinas si nadie lucha y se combaten con Brotes o con Elixir.
+- **Incursiones de clanes rivales**:
+  - Primero derriban la Puerta del Tronco y luego avanzan sala por sala, robando ámbar.
+  - El botón «¡Defender!» manda refuerzos a la sala atacada.
+  - De vez en cuando aparece un jefe, la Sombra del Eclipse.
+- **Exploración del Bosque Gigante** en tiempo real, con un diario de aventuras, botín y uso de tónicos. Puedes llamar al explorador para que vuelva.
+- **8 misiones** en el mapa, con equipos de hasta 3 Brotes y probabilidad de éxito visible. Cada lugar desbloquea el siguiente.
+- **Población que crece**:
+  - El Faro de luciérnagas atrae Brotes nuevos.
+  - En los Nidos, dos Brotes felices plantan una semilla que crece hasta ser adulto.
+  - Las salas de entrenamiento suben los talentos hasta 10.
+- **Fabricación** en el Taller (herramientas) y el Costurero (capas), en 3 rarezas. Lo que no uses se recicla en fragmentos.
+- **148 objetivos únicos** (3 activos a la vez) y **bellotas sorpresa** que solo se ganan jugando, con objetos, recursos y 5 Brotes legendarios.
+- **Personalización del clan**: nombre, lema y emblema (6 formas, 16 iconos que se desbloquean con el nivel de clan y 12 colores). El emblema aparece en el hongo de la entrada.
+
+## Técnica
+HTML, CSS y JavaScript. El 3D usa Three.js r149 (en `vendor/`). Cada modelo se construye con primitivas low-poly y se une en una sola malla. El sonido se sintetiza con WebAudio. Los archivos llevan versión (`?v=`) para no mezclarse con copias viejas guardadas en la caché.
