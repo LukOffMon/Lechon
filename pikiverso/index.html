@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b1055">
+<meta name="description" content="Pikiverso Tycoon: construye el parque de animales más divertido de 6 mundos. 100% gratis, sin micropagos.">
+<title>Pikiverso Tycoon</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="top">
+    <button id="pf" class="chip"><span class="ic">🐾</span><span><span class="lv">Nv</span> <b id="plv">1</b></span></button>
+    <div class="chip money" id="mchip"><span class="ic">🪙</span><b id="piki">0</b><small id="pps">0/s</small></div>
+    <div class="chip" id="bchip"><span class="ic">✨</span><b id="bri">0</b></div>
+    <div class="chip" id="seedchip"><span class="ic">🌱</span><b id="seed">0</b></div>
+  </div>
+  <div id="sub">
+    <button id="wbtn" class="pill">🌴 Selva</button>
+    <button id="quest" class="hidden"></button>
+    <div id="boosts"></div>
+  </div>
+  <div id="side">
+    <button id="vbtn" title="Cambiar vista">2.5D</button>
+    <button id="zin" title="Acercar">＋</button>
+    <button id="zout" title="Alejar">－</button>
+    <button id="rotl" title="Girar">⟲</button>
+    <button id="rotr" title="Girar">⟳</button>
+  </div>
+  <div id="decobar" class="hidden"></div>
+  <nav id="nav">
+    <button data-p="shop"><span>🛒</span>Tienda</button>
+    <button data-p="bazar"><span>🦝</span>Bazar</button>
+    <button data-p="pass"><span>🎟️</span>Pase<i class="badge hidden" id="b-pass"></i></button>
+    <button data-p="mis"><span>📜</span>Misiones<i class="badge hidden" id="b-mis"></i></button>
+    <button data-p="dex"><span>📖</span>Pikidex<i class="badge hidden" id="b-dex"></i></button>
+    <button data-p="more"><span>⚙️</span>Más</button>
+  </nav>
+</div>
+
+<div id="sheet"><div class="sh-h"><h2 id="sh-t"></h2><button id="sh-x">✕</button></div><div id="sh-tabs"></div><div id="sh-b"></div></div>
+<div id="modal" class="hidden"><div class="mbox" id="mbox"></div></div>
+<div id="toasts"></div>
+<div id="title"></div>
+<input type="file" id="file" accept=".json,application/json,text/plain" class="hidden">
+
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
