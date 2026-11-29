@@ -8,6 +8,8 @@ const UI = {
     document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { AU.init(); AU.click(); this.open(b.dataset.p); });
     $('sh-x').onclick = () => this.close();
     $('clanbtn').onclick = () => this.open('clan');
+    $('track').onclick = () => { AU.click(); this.objectives(); };
+    $('collectAll').onclick = () => { AU.init(); let tot = 0, amb = 0; ['luz', 'miel', 'savia', 'tonico', 'elixir'].forEach(k => { const r = collectAllOf(k); tot += r.tot; amb += r.amb; }); const b = $('collectAll').getBoundingClientRect(); R.burst(b.left + 40, b.top, '🟠', 10); R.floater(b.left + 40, b.top - 20, `+${amb} 🟠`); this.flyAmber(b.left + 40, b.top); };
     $('b-obj').onclick = () => this.objectives(); $('b-bel').onclick = () => this.bellota();
     $('b-auto').onclick = () => { const n = autoAssign(); stat('autoUsed'); this.toast({ t:n ? `🧭 ${n} Brotes colocados según su mejor talento` : 'Todos tienen trabajo o no queda sitio' }); };
     $('b-zoom').onclick = () => { this.leaveRoom(); R.dist = 46; R.tx = COLS * CW / 2; R.ty = -Math.min(6, Math.max(...S.rooms.map(r => r.r)) / 2) * CH; };
@@ -29,11 +31,25 @@ const UI = {
     badge('bd-obj', S.obj.ready); badge('bd-bel', S.bellotas); badge('bd-exp', S.brotes.filter(b => b.exp && b.exp.ret && now() >= b.exp.ret - 1000).length);
     badge('bd-q', S.quests.filter(q => now() >= q.end).length); badge('bd-clan', S.brotes.filter(b => !b.kid && home(b) && !b.room).length);
     let a = '';
+    // tarjeta de guía u objetivo
+    const tr = $('track'); let th = '';
+    if ((S.tut || 0) < TUT.length) th = `<span class="ic">🌱</span><span class="tx"><b>Guía de Lumi ${S.tut + 1}/${TUT.length}</b>${esc(TUT[S.tut].t)}</span>`;
+    else { const o = S.obj.act.map(objById).filter(Boolean).sort((x, y) => objProg(y) / y.n - objProg(x) / x.n)[0]; if (o) { const pr = objProg(o); th = `<span class="ic">${pr >= o.n ? '✅' : '🎯'}</span><span class="tx"><b>Objetivo${pr >= o.n ? ' · ¡toca para cobrar!' : ''}</b>${esc(o.t)}<div class="bar"><i style="width:${pr / o.n * 100}%"></i></div></span><span>🟠${o.rw}</span>`; tr.classList.toggle('ok', pr >= o.n); } }
+    tr.classList.toggle('hidden', !th || !!this.panel); if (tr.innerHTML !== th) tr.innerHTML = th;
+    // recoger todo
+    const ready = S.rooms.filter(r => r.ready).length, ca = $('collectAll'); ca.classList.toggle('hidden', ready < 2); const ct = `🧺 Recoger todo (${ready})`; if (ca.textContent !== ct) ca.textContent = ct;
+    // ascensor rápido por capas
+    const deep = this.maxRow(), lay = LAYERS.filter(L => L.from <= deep), lh = lay.map((L, i) => `<button style="background:${L.c}" data-act="layer" data-a="${L.from}" title="${L.n}">${['🟫', '🧱', '🪨', '💎', '🔥'][LAYERS.indexOf(L)]}</button>`).join('');
+    if ($('layers').dataset.h !== lh) { $('layers').innerHTML = lh; $('layers').dataset.h = lh; }
+    $('hud').classList.toggle('room', !!R.focus);
     if (S.raid) a += `<div class="alert">⚔️ ${esc(S.raid.name)} ${S.raid.door > 0 ? '· golpea la puerta' : '· en ' + (roomById(S.raid.at) ? ROOMS[roomById(S.raid.at).t].n : '')}<button data-act="defend">¡Defender!</button></div>`;
+    if (raidWarn()) a += `<div class="alert warn">🛡️ La vigía avista una incursión en ~${fmtT(S.raidT)}<button data-act="prepDoor">Preparar</button></div>`;
+    if (S.ev && S.ev.end > now()) { const E = EVENTS[S.ev.k]; a += `<div class="alert ev">${E.e} ${E.n} · ${fmtT((S.ev.end - now()) / 1000)}${S.ev.offer && !S.ev.offer.sold ? '<button data-act="merchant">Ver</button>' : ''}</div>`; }
     S.rooms.filter(r => r.inc).forEach(r => a += `<div class="alert">🚨 ${FOES[r.inc.foes[0].k].n} en ${ROOMS[r.t].n}<button data-act="goRoom" data-a="${r.id}">Ir</button></div>`);
     if (S.res.luz <= 0) a += '<div class="alert">⚡ ¡Sin luz! Las salas se apagan. Pon Brotes en el Generador.</div>';
     if ($('alerts').innerHTML !== a) $('alerts').innerHTML = a;
   },
+  maxRow() { return Math.max(...S.rooms.map(r => r.r)); },
   frame(dt) {
     this.hT -= dt; if (this.hT <= 0) { this.hT = .25; this.hud(); if (R.focus) this.roomBar(); }
     this.rT -= dt; if (this.panel && this.rT <= 0 && !this.busy) { this.rT = 1; this.render(); }
@@ -56,8 +72,8 @@ const UI = {
   emblemCanvas(e, s) { const c = document.createElement('canvas'); c.width = c.height = s; this.drawEmb(c, e); return c; },
   embImg(e, s = 40) { return `<img src="${this.emblemCanvas(e, 96).toDataURL()}" width="${s}" height="${s}" style="vertical-align:middle">`; },
   // ---------- salas ----------
-  enterRoom(id) { const rm = roomById(id); if (!rm) return; R.focus = id; R.yaw = 0; this.close(); $('buildbar').classList.add('hidden'); R.build = null; R.buildGhost(); S.stats.visited = S.stats.visited || []; if (!S.stats.visited.includes(rm.t)) S.stats.visited.push(rm.t); this.roomBar(true); $('roombar').classList.remove('hidden'); },
-  leaveRoom() { R.focus = null; $('roombar').classList.add('hidden'); R.dist = Math.max(R.dist, 26); },
+  enterRoom(id) { const rm = roomById(id); if (!rm) return; R.focus = id; R.yaw = 0; R.fit = 1; this.close(); $('buildbar').classList.add('hidden'); R.build = null; R.buildGhost(); S.stats.visited = S.stats.visited || []; if (!S.stats.visited.includes(rm.t)) S.stats.visited.push(rm.t); this.roomBar(true); $('roombar').classList.remove('hidden'); },
+  leaveRoom() { if (R.focus) { R.dist = Math.max(R.dist, 18); } R.focus = null; $('roombar').classList.add('hidden'); },
   roomBar(force) {
     const rm = roomById(R.focus); if (!rm) return this.leaveRoom(); const D = ROOMS[rm.t], ws = workers(rm), cap = rm.t === 'puerta' ? 4 : capOf(rm);
     let info = D.d;
@@ -77,7 +93,8 @@ const UI = {
     if (rm.lv < 3 && rm.t !== 'raiz') acts += `<button class="btn ${S.amber >= upCost(rm) ? '' : 'no'}" data-act="upgrade" data-a="${rm.id}">⬆️ Mejorar<small>🟠 ${fmt(upCost(rm))}</small></button>`;
     if (!D.fixed && !ws.length && !rm.inc) acts += `<button class="btn no sm" data-act="demolish" data-a="${rm.id}">🗑️</button>`;
     acts += `<button class="btn no sm" data-act="leave">✕</button>`;
-    const h = `<div class="rb-h"><span class="big">${D.e}</span><div class="grow"><div class="t">${D.n} ${'★'.repeat(rm.lv - 1)} <small style="color:#9575cd">${layerOf(rm.r).n}${layerOf(rm.r).bonus ? ' +' + Math.round(layerOf(rm.r).bonus * 100) + '%' : ''}</small></div><div class="s">${info}</div></div></div><div class="wk">${cards}</div><div class="rb-row">${acts}</div><div class="s" style="font-size:10.5px;color:#9a8ab0;text-align:center">Arrastra para girar la sala · pellizca para salir</div>`;
+    const ef = roomEff(rm); if (ef !== null && ws.length) info += ` · eficiencia ${ef}%`;
+    const h = `<div class="rb-h"><span class="big">${D.e}</span><div class="grow"><div class="t">${D.n} ${'★'.repeat(rm.lv - 1)} <small style="color:#9575cd">${layerOf(rm.r).n}${layerOf(rm.r).bonus ? ' +' + Math.round(layerOf(rm.r).bonus * 100) + '%' : ''}</small></div><div class="s">${info}</div></div></div><div class="wk">${cards}</div><div class="rb-row">${acts}</div><div class="s" style="font-size:10.5px;color:#9a8ab0;text-align:center">Arrastra para girar · pellizca para acercar · doble toque o toca fuera para salir</div>`;
     if (force || $('roombar').dataset.h !== h) { $('roombar').innerHTML = h; $('roombar').dataset.h = h; }
   },
   afterBuild(rm) { this.toast({ t:`🔨 ${ROOMS[rm.t].n} construido`, c:'good' }); R.buildGhost(); if (S.amber < roomCost(R.build, rm.r)) this.endBuild(); },
@@ -179,6 +196,9 @@ const UI = {
     const nr = netRates(), A = adults().filter(home).length;
     this.modal(`<h2>⚖️ Balance del clan</h2><p style="font-size:12.5px">Producción esperada con la gente actual frente a lo que consume el clan, por minuto. Sin conexión el clan consume la mitad y los recursos nunca bajan de 10.</p>` + ['luz', 'miel', 'savia'].map(k => { const n = nr[k].p - nr[k].c; return `<div class="row" style="text-align:left"><div class="em">${RES[k].e}</div><div class="mid"><div class="t">${RES[k].n}</div><div class="s">+${nr[k].p.toFixed(1)} producción · −${nr[k].c.toFixed(1)} consumo${k === 'luz' ? ' (salas encendidas)' : ` (${A} Brotes)`}</div></div><b style="color:${n >= 0 ? '#2e7d32' : '#c62828'}">${n >= 0 ? '+' : ''}${n.toFixed(1)}</b></div>`; }).join('') + `<div class="note" style="text-align:left">💡 Si un balance es negativo, pon más Brotes con el talento adecuado en esa sala, mejórala o constrúyela más ancha.<br>🛡️ Protección de principiante: no hay incursiones hasta tener 15 Brotes y 30 minutos de juego. Su tamaño depende de la fuerza de tus defensores.</div><button class="btn wide" data-act="closeModal">Entendido</button>`);
   },
+  daily(i) {
+    this.modal(`<div style="font-size:56px">🍄</div><h2>Regalo del Gran Hongo</h2><p>¡Vuelve cada día! Si faltas un día, no pierdes la racha.</p><div class="days">${DAILY.map((d, k) => `<div class="${k < i ? 'got' : k === i ? 'now' : ''}" style="${k === 6 ? 'grid-column:span 2;background:linear-gradient(135deg,#fff4d6,#f8bbd0)' : ''}">Día ${k + 1}<span>${d.e}</span>${d.t}</div>`).join('')}</div><p><b>Hoy: ${DAILY[i].e} ${DAILY[i].t}</b></p><button class="btn gold wide" data-act="closeModal">¡Gracias!</button>`); AU.fanfare();
+  },
   objectives() {
     const list = S.obj.act.map(objById).filter(Boolean);
     this.modal(`<h2>🎯 Objetivos del clan</h2><p style="font-size:12px">${Object.keys(S.obj.done).length}/${OBJ.length} cumplidos · cada uno da ámbar, experiencia de clan y a veces una 🌰 bellota.</p>` + list.map(o => { const p = objProg(o), ok = p >= o.n; return `<div class="row ${ok ? 'done' : ''}" style="text-align:left"><div class="em">${ok ? '✅' : '🎯'}</div><div class="mid"><div class="t">${esc(o.t)}</div><div class="s">🟠 ${o.rw}${o.d >= 4 ? ' · 🌰 posible' : ''}</div><div class="prog"><i style="width:${p / o.n * 100}%"></i></div></div>${ok ? `<button class="btn gold sm" data-act="claimObj" data-a="${o.id}">Cobrar</button>` : `<div style="text-align:right"><b style="font-size:12px">${fmt(p)}/${fmt(o.n)}</b>${canSkip() ? `<br><button class="btn no sm" style="margin-top:4px" data-act="skipObj" data-a="${o.id}">🔄</button>` : ''}</div>`}</div>`; }).join('') + `<p style="font-size:11.5px">🔄 Puedes cambiar un objetivo cada 4 h${canSkip() ? ' (disponible)' : ' · próximo cambio en ' + fmtT((S.obj.skipAt - now()) / 1000)}.</p><button class="btn no wide" data-act="closeModal">Cerrar</button>`);
@@ -234,6 +254,10 @@ const ACT = {
   skipObj:a => { if (skipObj(a)) { UI.toast({ t:'🔄 Objetivo cambiado' }); UI.objectives(); } },
   claimObj:a => { const r = claimObj(a); if (r) { UI.toast({ t:`🎯 ${r.o.t}: +${r.o.rw} 🟠${r.bel ? ' +🌰' : ''}`, c:'gold' }); UI.objectives(); } },
   bellota:() => UI.bellota(),
+  layer:a => { UI.leaveRoom(); R.ty = -(+a + 1.5) * CH; R.dist = Math.min(R.dist, 34); AU.whoosh(); },
+  prepDoor:() => { const d = S.rooms.find(r => r.t === 'puerta'); ACT.defendHere(d.id); UI.enterRoom(d.id); },
+  merchant:() => { const o = S.ev && S.ev.offer; if (!o) return; const d = o.kind === 'tool' ? TOOL[o.k] : CAPE[o.k]; UI.modal(`<div style="font-size:60px">🪲</div><h2>Mercader escarabajo</h2><p>«Tengo algo especial para tu clan…»</p><div class="row" style="text-align:left"><div class="em">${o.kind === 'tool' ? '🗡️' : '🧥'}</div><div class="mid"><div class="t rar${o.r}">${d.n}</div><div class="s">${RARITY[o.r].n} · ${o.kind === 'tool' ? 'Daño +' + d.dmg : Object.entries(d.b).map(([k, v]) => STATS[k].e + '+' + v).join(' ')}</div></div></div>${o.sold ? '<p>¡Vendido! Vuelve otro día.</p>' : `<button class="btn ${S.amber >= o.price ? 'gold' : 'no'} wide" data-act="buyOffer">Comprar<small>🟠 ${fmt(o.price)}</small></button>`}<button class="btn no wide" data-act="closeModal">Cerrar</button>`); },
+  buyOffer:() => { if (buyOffer()) { UI.toast({ t:'🎁 ¡Objeto comprado! Equípalo desde la ficha de un Brote', c:'gold' }); UI.closeModal(); } },
   closeModal:() => UI.closeModal(),
   tog:a => { S.set[a] = S.set[a] ? 0 : 1; AU.init(); AU.apply(); if (a === 'mus' && S.set.mus) AU.music(); UI.render(); },
   qual:a => { S.set.q = a; R.resize(); UI.render(); },

@@ -58,6 +58,7 @@ const Main = {
     refreshObj(); R.rebuild(); R.tx = 10; R.ty = -2; R.dist = 26; AU.init(); AU.apply(); if (S.set.mus) AU.music(); UI.hud(); save();
     if (fresh) UI.later(() => UI.modal(`<div style="font-size:64px">🌱</div><h2>¡Bienvenido, líder!</h2><p>Bajo este hongo gigante vive tu clan de <b>Brotes</b>. Mantén la ⚡ Luz, la 🍯 Miel y la 💧 Savia, excava hacia lo profundo y protege la Puerta del Tronco.</p><div class="note" style="text-align:left">👆 Toca una sala para <b>entrar y verla en 3D</b><br>🟠 Toca los iconos sobre las salas para recoger<br>🔨 Construye nuevas salas<br>🎯 Mira tus objetivos (botón de la derecha)<br>🌰 ¡Tienes una bellota sorpresa de regalo!</div><button class="btn gold wide" data-act="closeModal">¡Empezar!</button>`));
     else this.catchUp();
+    const di = dailyCheck(); if (di !== null && !fresh) UI.later(() => UI.daily(di));
   },
 };
 Main.boot();
