@@ -6,7 +6,7 @@ const R = {
   an:[], vis:[], npcs:[], hybs:[], pet:null, sig:{}, spinners:[], lights:[], labels:[], bubbles:[],
   init(cv) {
     const T = THREE; this.cv = cv; const q = this.quality();
-    this.ren = new T.WebGLRenderer({ canvas:cv, antialias:q !== 'low', powerPreference:'high-performance' });
+    try { this.ren = new T.WebGLRenderer({ canvas:cv, antialias:q !== 'low', powerPreference:'high-performance' }); } catch (e) { try { this.ren = new T.WebGLRenderer({ canvas:cv, antialias:false }); } catch (e2) { const er = new Error('NO_WEBGL'); er.noWebGL = 1; throw er; } }
     this.ov = document.createElement('canvas'); this.ov.id = 'ov'; cv.after(this.ov); this.x = this.ov.getContext('2d');
     this.scene = new T.Scene();
     this.hemi = new T.HemisphereLight(0xffffff, 0x6b8f4e, .7); this.sun = new T.DirectionalLight(0xfff4e0, .8); this.sun.position.set(-10, 25, 14);
