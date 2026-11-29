@@ -1,9 +1,9 @@
-# 🍄 Micelia: el Clan de las Raíces
+# Micelia: el Clan de las Raíces
 
 Juego **original** de gestión de colonias en 3D para navegador. Diriges a los *Brotes*, unas criaturitas con una hoja en la cabeza que excavan su ciudad bajo un hongo gigante. **Gratis, sin micropagos ni anuncios.**
 
-- 🎮 Jugar: abre `index.html` (no necesita servidor).
-- 💾 La partida se guarda en el navegador y se puede exportar o importar (Más → Guardar).
+- Jugar: abre `index.html` (no necesita servidor).
+- La partida se guarda en el navegador y se puede exportar o importar (Más → Guardar).
 
 ## Qué hay dentro
 - **Colonia en corte 3D** con 20 tipos de sala. Las salas iguales se fusionan hasta 3 de ancho y suben 3 niveles. Se excava por 5 capas (tierra, arcilla, piedra, cristal y magma); las profundas rinden más, pero traen más peligros.
@@ -24,10 +24,15 @@ Juego **original** de gestión de colonias en 3D para navegador. Diriges a los *
   - En los Nidos, dos Brotes felices plantan una semilla que crece hasta ser adulto.
   - Las salas de entrenamiento suben los talentos hasta 10.
 - **Fabricación** en el Taller (herramientas) y el Costurero (capas), en 3 rarezas. Lo que no uses se recicla en fragmentos.
-- **148 objetivos únicos** (3 activos a la vez) y **bellotas sorpresa** que solo se ganan jugando, con objetos, recursos y 5 Brotes legendarios.
+- **173 objetivos únicos** (3 activos a la vez) y **bellotas sorpresa** que solo se ganan jugando, con objetos, recursos y 5 Brotes legendarios.
 - **Personalización del clan**: nombre, lema y emblema (6 formas, 16 iconos que se desbloquean con el nivel de clan y 12 colores). El emblema aparece en el hongo de la entrada.
 
 ## Novedades
+- **Actualización «Torneo»:** se idearon 999 ideas, se enfrentaron por puntos y las 99 ganadoras ya están en el juego. El detalle está en `IDEAS-99.md` y el torneo completo en `IDEAS-999.md`. Algunas de ellas:
+  - Incursiones: decides si negocias, resistes o emboscas, eliges formación y hay rachas de victorias, contraataques y Puerta de nivel 5.
+  - Exploración: 3 zonas, decisiones en el camino, salir en pareja, un álbum de 24 piezas y grillos compañeros.
+  - Brotes y clan: amistades, linaje, mentores, retiro como Sabio, medallas, cumpleaños y Brotes brillantes.
+  - Contenido: 6 plagas y 6 gorros nuevos en 3D, Forja de cristal, Termas de magma, 6 eventos más, diarias, jefe semanal, museo, diario del clan y modo foto.
 - Todo es visual: ~150 iconos vectoriales propios, **sin un solo emoji**.
 - Dos eventos diarios a horas al azar (calendario en el botón lateral).
 - Tienda base fija y puesto del día que cambia cada día a las 6:00.
@@ -36,7 +41,7 @@ Juego **original** de gestión de colonias en 3D para navegador. Diriges a los *
 ## Técnica
 HTML, CSS y JavaScript. El 3D usa Three.js r149 (en `vendor/`). Cada modelo se construye con primitivas low-poly y se une en una sola malla. El sonido se sintetiza con WebAudio. Los archivos llevan versión (`?v=`) para no mezclarse con copias viejas guardadas en la caché.
 
-## ⚖️ Jugabilidad justa (calibrada con simulador)
+## Jugabilidad justa (calibrada con simulador)
 El ritmo se midió con `node tools/sim.js <horas> activo|casual`. Es un jugador simulado que recoge, asigna, construye, mejora y defiende.
 
 | Población | Jugador activo | Jugador casual (~2 h/día) |

@@ -224,3 +224,68 @@ const CHAPTERS = [
   { n:'Capítulo 8 · El corazón de magma', t:'Vence al Señor del Magma', f:() => (S.stats.guard4 || 0) >= 1, rw:15000 },
 ];
 const repLv = v => Math.floor(Math.sqrt((v || 0) / 50));
+
+// ===================== v5: las 99 ideas ganadoras del torneo =====================
+Object.assign(FOES, {
+  arana:{ n:'Araña tejedora', e:'f_arana', hp:55, atk:2.8, c:'#424242' }, ciempies:{ n:'Ciempiés gruñón', e:'f_ciempies', hp:75, atk:2.4, c:'#e65100' },
+  cuervo:{ n:'Cuervo ladrón', e:'f_cuervo', hp:70, atk:3.4, c:'#263238', raider:1 }, babosa:{ n:'Babosa ácida', e:'f_babosa', hp:95, atk:1.8, c:'#8bc34a' },
+  hormiga:{ n:'Hormiga soldado', e:'f_hormiga', hp:65, atk:3.6, c:'#c62828', raider:1 }, mantis:{ n:'Mantis acechadora', e:'f_mantis', hp:85, atk:4.2, c:'#7cb342' },
+});
+// plagas que aparecen según la capa
+const LAYER_PESTS = [['termita', 'polilla', 'arana'], ['termita', 'babosa', 'ciempies'], ['topo', 'arana', 'moho'], ['moho', 'mantis', 'ciempies'], ['moho', 'mantis', 'babosa']];
+HATS.push({ k:'vikingo', n:'Casco de cuerno' }, { k:'chef', n:'Gorro de cocinero' }, { k:'mago', n:'Sombrero de mago' }, { k:'bufanda', n:'Bufanda tejida' }, { k:'diadema', n:'Diadema de pétalos' }, { k:'girasolh', n:'Girasol' });
+LEGENDS.push(
+  { n:'Tía Bellota', st:{ mus:8, vis:6, ani:8, ing:6, agi:6, suer:10 }, hat:'chef', role:'Cocinero' },
+  { n:'Ortiga Puñoférreo', st:{ mus:10, vis:9, ani:4, ing:5, agi:9, suer:5 }, hat:'vikingo', role:'Guardiana' },
+  { n:'Maese Hongolargo', st:{ mus:5, vis:7, ani:8, ing:10, agi:5, suer:8 }, hat:'mago', role:'Inventora' },
+  { n:'Lirio Pasoligero', st:{ mus:6, vis:10, ani:7, ing:6, agi:10, suer:7 }, hat:'diadema', role:'Exploradora' });
+PLACES.push(
+  { k:'pantano', n:'El Pantano Brumoso', e:'f_babosa', d:'Babosas ácidas cubren el camino de los caracoles.', team:3, min:45, foe:['babosa', 5], lv:22, rw:{ amber:5000, frag:320, item:2 } },
+  { k:'ruinas', n:'Las Ruinas del Escarabajo', e:'museum', d:'Un templo olvidado lleno de trampas y tesoros.', team:3, min:60, foe:['mantis', 4], lv:26, rw:{ amber:7000, frag:420, item:2 } },
+  { k:'nidocuervos', n:'El Nido de Cuervos', e:'f_cuervo', d:'Los cuervos ladrones guardan su botín en lo alto.', team:3, min:75, foe:['cuervo', 6], lv:30, rw:{ amber:9000, frag:520, item:2 } },
+  { k:'jardin', n:'El Jardín de Cristal', e:'crystal', d:'El final del Bosque Gigante: la Sombra nace aquí.', team:3, min:90, foe:['sombra', 3], lv:36, rw:{ amber:14000, frag:800, item:2 } });
+const ASALTO = { k:'asalto', n:'Asalto al campamento rival', e:'em_espadas', d:'Tras 3 victorias seguidas puedes devolver el golpe.', team:3, min:20, foe:['escarabajo', 5], lv:8, rw:{ amber:1800, frag:120, item:1 } };
+Object.assign(ROOMS, {
+  forja:{ n:'Forja de cristal', e:'r_forja', stat:'ing', cap:2, cost:6000, pop:45, minRow:15, col:'#7e57c2', d:'Solo en las Cuevas de cristal o más abajo. Taller y Costurero fabrican el doble de rápido y con más rarezas.' },
+  termas:{ n:'Termas de magma', e:'r_termas', stat:'ani', cap:3, cost:8000, pop:55, minRow:20, col:'#ff7043', d:'Solo en el Corazón de magma. Curan a quien descansa aquí y suben la felicidad de todo el clan.' },
+});
+BUILDABLE.push('forja', 'termas');
+Object.assign(DAY_EVENTS, {
+  luna:{ n:'Luna llena', ic:'moonfull', d:'Las semillas brotan el doble de rápido', seed:1 },
+  eclipse:{ n:'Eclipse', ic:'eclipse', d:'Más plagas, pero dan el triple de ámbar', hunt:1, eclipse:1 },
+  brisa:{ n:'Brisa fresca', ic:'wind', d:'Todos los Brotes están más felices', breeze:1 },
+  eco:{ n:'Eco del cristal', ic:'crystal', d:'La fabricación va el doble de rápido', craft:1 },
+  sabio:{ n:'Visita del sabio', ic:'em_buho', d:'Los Brotes ganan el doble de experiencia', xp:1 },
+  goteras:{ n:'Goteras en la arcilla', ic:'leak', d:'Los Pozos de savia rinden +40%, pero la Arcilla roja está incómoda', res:'savia', leak:1 },
+});
+Object.assign(CONS, {
+  iman:{ n:'Imán de ámbar', ic:'magnet', d:'+50% de ámbar al recoger durante 15 min', on:'clan' },
+  raciones:{ n:'Raciones de viaje', ic:'sack', col:'#ffcc80', d:'El próximo explorador sale con +60 de salud extra', on:'clan' },
+  brujula:{ n:'Brújula de vuelta', ic:'auto', d:'Todos los exploradores vuelven a casa al instante', on:'clan' },
+  escudo:{ n:'Escudo de corteza', ic:'shield2', d:'La Puerta resiste un 50% más en la próxima incursión', on:'clan' },
+  semluz:{ n:'Semillas de luz', ic:'luz', d:'Todos los Generadores terminan su producción al instante', on:'clan' },
+});
+SHOP_BASE.push({ k:'raciones', price:120 }, { k:'escudo', price:350 });
+SHOP_POOL.push({ k:'iman', price:420 }, { k:'brujula', price:260 }, { k:'semluz', price:380 }, ...['cuchara', 'tirachinas', 'trapo', 'bellota_c', 'nube'].map(k => ({ k:'g:' + k, price:260 })));
+// zonas del Bosque (riesgo y recompensa)
+const EXP_ZONES = [
+  { k:'cerca', n:'Bosque cercano', ic:'explore', danger:1, loot:1, item:1, lv:1, d:'Seguro y tranquilo' },
+  { k:'pantano', n:'Pantano Brumoso', ic:'f_babosa', danger:1.5, loot:1.6, item:1.3, lv:3, d:'Más fragmentos, más peligro' },
+  { k:'ruinas', n:'Ruinas antiguas', ic:'museum', danger:2.1, loot:2.3, item:2, lv:6, d:'Objetos raros, muy peligroso' },
+];
+// coleccionables del Bosque: 24 en 4 sets de 6
+const COLS4 = ['#e53935', '#42a5f5', '#ffca28', '#ab47bc'], SETS = ['Primavera', 'Lluvia', 'Sol', 'Noche'];
+const ALBUM = [];
+['col_hoja', 'col_pluma', 'col_concha', 'col_piedra', 'col_cristal', 'col_flor'].forEach((ic, j) => SETS.forEach((st, i) => ALBUM.push({ k:ic + '_' + i, ic, col:COLS4[i], set:i, n:['Hoja', 'Pluma', 'Concha', 'Piedra', 'Cristal', 'Flor'][j] + ' de ' + st })));
+// decisiones durante la exploración (el jugador elige; si no responde en 10 min, se elige la opción segura)
+const EXP_CHOICES = [
+  { q:'Un caracol perdió su casa en el barro.', a:['Ayudarlo', 'friend'], b:['Seguir el camino', 'safe'] },
+  { q:'Una cueva oscura brilla por dentro.', a:['Entrar', 'risk'], b:['Rodearla', 'safe'] },
+  { q:'Un cuervo ofrece cambiar un objeto por ámbar.', a:['Aceptar el trato', 'trade'], b:['No fiarse', 'safe'] },
+  { q:'Un puente de telaraña cruza el barranco.', a:['Cruzarlo', 'risk'], b:['Buscar otro paso', 'slow'] },
+  { q:'Hay una colmena salvaje a la vista.', a:['Coger miel', 'honey'], b:['Dejarla en paz', 'safe'] },
+  { q:'Un grillo canta perdido en la hierba.', a:['Acompañarlo', 'pet'], b:['Despedirse', 'safe'] },
+];
+const CLAN_TITLES = ['Campamento', 'Aldea', 'Pueblo', 'Villa', 'Ciudad', 'Gran Ciudad', 'Reino', 'Imperio del Micelio'];
+const FRAMES = [{ k:'', n:'Sin marco' }, { k:'bronce', n:'Marco de bronce', c:'#cd7f32', ch:2 }, { k:'plata', n:'Marco de plata', c:'#cfd8dc', ch:4 }, { k:'oro', n:'Marco de oro', c:'#ffd54f', ch:6 }];
+const MEDALS = { guardian:{ n:'Guardián', d:'20 enemigos vencidos', ic:'shield' }, trotamundos:{ n:'Trotamundos', d:'600 min explorando', ic:'explore' }, artesano:{ n:'Artesano', d:'5 objetos fabricados', ic:'hammer2' }, veterano:{ n:'Veterano', d:'Nivel 20', ic:'star' }, amigo:{ n:'Buen amigo', d:'Un mejor amigo', ic:'friends' } };

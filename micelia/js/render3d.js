@@ -14,6 +14,8 @@ const R = {
     this.surf = MM.surface(); this.scene.add(this.surf);
     this.stars = new T.Group(); for (let i = 0; i < 60; i++) { const s = new T.Mesh(new T.SphereGeometry(.08, 4, 3), new T.MeshBasicMaterial({ color:0xffffff })); s.position.set(-30 + Math.random() * 90, 6 + Math.random() * 25, -30 - Math.random() * 10); this.stars.add(s); }
     const moon = new T.Mesh(new T.SphereGeometry(2.5, 16, 12), new T.MeshBasicMaterial({ color:'#fff8e1' })); moon.position.set(40, 22, -35); this.stars.add(moon); this.scene.add(this.stars);
+    // luciérnagas 3D que flotan por los túneles
+    this.flies = new T.Group(); const fm = new T.MeshBasicMaterial({ color:'#e6ee9c' }), fg = new T.SphereGeometry(.07, 5, 4); for (let i = 0; i < 26; i++) { const f = new T.Mesh(fg, fm); f.userData = { x:Math.random() * COLS * CW, r:Math.random() * 12, s:.3 + Math.random() * .6, p:Math.random() * 6 }; this.flies.add(f); } this.scene.add(this.flies);
     addEventListener('resize', () => this.resize()); this.resize(); this.input();
   },
   quality() { return window.S && S.set.q !== 'auto' ? S.set.q : ((navigator.hardwareConcurrency || 4) <= 4 ? 'low' : 'high'); },
@@ -65,14 +67,16 @@ const R = {
       const e = this.meshFor(b); seen.add(b.id); const away = b.exp || b.quest; e.m.visible = !away; if (away) continue;
       let rm = b.room && roomById(b.room); if (!rm) rm = lobby;
       const B = this.roomBox(rm);
-      if (e.room !== rm.id) { e.room = rm.id; e.x = B.x0 + Math.random() * (B.x1 - B.x0); e.z = -.8 - Math.random() * 1.4; e.tx = e.x; e.tz = e.z; this.puff(e.x, B.y + .4, e.z); }
+      if (e.room !== rm.id) { e.hop = .55; e.room = rm.id; e.x = B.x0 + Math.random() * (B.x1 - B.x0); e.z = -.8 - Math.random() * 1.4; e.tx = e.x; e.tz = e.z; this.puff(e.x, B.y + .4, e.z); }
       const foes = this.foesIn(rm);
       if (b.ko) { e.m.position.set(e.x, B.y + .1, e.z); e.m.rotation.set(0, 0, Math.PI / 2); continue; }
       e.m.rotation.z = 0;
       if (foes.length) { const fp = this.foePos(rm, 0); const dx = fp.x - e.x; e.f = lerpAng(e.f, Math.atan2(0, dx), .3); const lunge = Math.max(0, Math.sin(this.t * 8 + b.id)) * .25; e.m.position.set(e.x + Math.sign(dx) * lunge, B.y + Math.abs(Math.sin(this.t * 8 + b.id)) * .1, e.z); e.m.rotation.y = dx >= 0 ? 0 : Math.PI; continue; }
       if (e.wait > 0) { e.wait -= dt; e.ph = 0; } else { const dx = e.tx - e.x, dz = e.tz - e.z, d = Math.hypot(dx, dz); if (d < .05) { e.wait = 1 + Math.random() * 4; e.tx = B.x0 + Math.random() * (B.x1 - B.x0); e.tz = -.7 - Math.random() * 1.6; } else { const s = Math.min(d, .9 * dt); e.x += dx / d * s; e.z += dz / d * s; e.ph += dt * 12; e.f = lerpAng(e.f, Math.atan2(-dz, dx), .2); } }
       const work = ROOMS[rm.t].stat && !e.ph ? Math.abs(Math.sin(this.t * 4 + b.id)) * .05 : 0;
-      e.m.position.set(e.x, B.y + (e.ph ? Math.abs(Math.sin(e.ph)) * .08 : work), e.z); e.m.rotation.y = e.f; e.m.scale.y = e.m.scale.x * (1 - (e.ph ? Math.sin(e.ph * 2) * .05 : 0));
+      if (e.hop > 0) e.hop = Math.max(0, e.hop - dt); const hop = e.hop > 0 ? Math.sin((1 - e.hop / .55) * Math.PI) * .45 : 0, night = rm.t === 'nido' && isNight();
+      if (night && !e.ph) { e.m.position.set(e.x, B.y + .05, e.z); e.m.rotation.set(0, e.f, Math.PI / 2.4); continue; }
+      e.m.position.set(e.x, B.y + hop + (e.ph ? Math.abs(Math.sin(e.ph)) * .08 : work), e.z); e.m.rotation.y = e.f; e.m.scale.y = e.m.scale.x * (1 - (e.ph ? Math.sin(e.ph * 2) * .05 : 0));
     }
     for (const id in this.bm) if (!seen.has(+id)) { this.world.remove(this.bm[id].m); delete this.bm[id]; }
     // números de daño en las peleas
@@ -93,6 +97,7 @@ const R = {
     this.cam.position.set(cx, C.y + C.d * .04, cz); this.cam.lookAt(C.x, C.y, -1.5);
     // brillo según energía e incursión
     const dark = S.res.luz <= 0 ? .45 : 0; this.hemi.intensity = .85 - dark; this.sun.intensity = .55 - dark * .5;
+    const deep = Math.max(...S.rooms.map(r => r.r)) + 1; for (const f of this.flies.children) { const u = f.userData, t = this.t * u.s + u.p; f.position.set(clamp(u.x + Math.sin(t) * 3, 0, COLS * CW), -((u.r % deep) + .5) * CH + Math.sin(t * 1.7) * .6, -.4 + Math.cos(t * .8) * .3); f.visible = S.set.q !== 'low'; f.scale.setScalar(.7 + Math.sin(t * 6) * .3); }
     for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; } this.parts = this.parts.filter(p => p.life > 0);
   },
   fitDist(rm) { const half = Math.tan(THREE.MathUtils.degToRad(19)), asp = this.W / this.H, w = rm.w * CW * .5 + .8, h = CH * .5 + .9; return Math.max(5, w / (half * asp), h / half) * 1.05; },
@@ -139,7 +144,16 @@ const R = {
     // nombres de Brotes al entrar en una sala
     if (this.focus) for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible || e.room !== this.focus) continue; const s = this.scr(e.m.position.x, e.m.position.y + .95, e.m.position.z); if (s.ok) this.pillI(s.x, s.y, b.ko ? 'hap0' : b.leg ? 'star' : null, `${b.n.split(' ')[0]} · ${b.lv}`, b.leg ? 'rgba(255,160,0,.92)' : 'rgba(30,18,50,.8)', 10); if (!b.ko && b.hp < maxHp(b) * .99) { x.fillStyle = '#000a'; x.fillRect(s.x - 18, s.y + 9, 36, 4); x.fillStyle = '#66bb6a'; x.fillRect(s.x - 18, s.y + 9, 36 * b.hp / maxHp(b), 4); } }
     for (const p of this.parts) { x.globalAlpha = Math.min(1, p.life / (p.max * .5)); if (p.txt) { x.font = `900 ${p.small ? 13 : 17}px ui-rounded,system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.strokeStyle = 'rgba(30,15,50,.8)'; const tw = x.measureText(p.txt).width, ox = p.ic ? 11 : 0; x.strokeText(p.txt, p.x - ox, p.y); x.fillStyle = p.col; x.fillText(p.txt, p.x - ox, p.y); if (p.ic) ICO.draw(x, p.ic, p.x + tw / 2 + 2, p.y, 20); } else { x.save(); x.translate(p.x, p.y); x.rotate((p.rot || 0) + (p.vr || 0) * (p.max - p.life)); ICO.draw(x, p.e, 0, 0, p.sz * (.6 + .4 * Math.min(1, p.life / p.max * 2))); x.restore(); } }
+    // brillos de los Brotes brillantes, zzz en el Nido de noche, gotas en evento de goteras
+    for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible) continue; const rm = roomById(e.room); if (b.shiny && Math.sin(this.t * 3 + b.id) > .7) { const s = this.scr(e.m.position.x + .25, e.m.position.y + .8, e.m.position.z); if (s.ok) { x.globalAlpha = (Math.sin(this.t * 3 + b.id) - .7) / .3; ICO.draw(x, 'spark', s.x, s.y, 14, '#fff59d'); x.globalAlpha = 1; } } if (rm && rm.t === 'nido' && isNight() && scale > 8) { const s = this.scr(e.m.position.x, e.m.position.y + .6, e.m.position.z), k = (this.t * .6 + b.id * .3) % 1; if (s.ok) { x.globalAlpha = 1 - k; ICO.draw(x, 'sleep', s.x + k * 14, s.y - k * 22, 12 + k * 6, '#b3e5fc'); x.globalAlpha = 1; } } }
+    if (evOn('leak')) for (let i = 0; i < 8; i++) { const k = (this.t * .7 + i * .37) % 1, s = this.scr((i * 3.3) % (COLS * CW), -4 * CH - k * 4 * CH, -.5); if (s.ok) ICO.draw(x, 'leak', s.x, s.y, 12, '#4fc3f7'); }
     x.globalAlpha = 1;
+  },
+  // modo foto: compone la vista 3D con el emblema y el nombre del clan
+  snap() {
+    this.ren.render(this.scene, this.cam); const c = document.createElement('canvas'); c.width = this.cv.width; c.height = this.cv.height; const g = c.getContext('2d'); g.drawImage(this.cv, 0, 0); g.drawImage(this.ov, 0, 0, c.width, c.height);
+    const s = c.width / this.W, e = UI.emblemCanvas(S.clan.emb, 128); g.fillStyle = 'rgba(20,10,40,.7)'; g.fillRect(0, c.height - 70 * s, c.width, 70 * s); g.drawImage(e, 12 * s, c.height - 64 * s, 58 * s, 58 * s); g.fillStyle = '#fff'; g.font = `900 ${20 * s}px ui-rounded,system-ui,sans-serif`; g.fillText(S.clan.name, 80 * s, c.height - 38 * s); g.font = `700 ${12 * s}px ui-rounded,system-ui,sans-serif`; g.fillStyle = '#ffe082'; g.fillText(`${clanTitle()} · nivel ${S.clan.lv} · ${pop()} Brotes · Micelia`, 80 * s, c.height - 16 * s);
+    return c.toDataURL('image/png');
   },
   pxPerUnit() { const a = this.scr(this.tx, this.ty, 0), b = this.scr(this.tx + 1, this.ty, 0); return Math.abs(b.x - a.x); },
   // ---------- entrada ----------
@@ -154,14 +168,14 @@ const R = {
     cv.addEventListener('pointerdown', e => { AU.init(); cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x:e.clientX, y:e.clientY }); if (P.size === 1) { start(e.clientX, e.clientY); moved = false; } if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d:Math.hypot(a.x - b.x, a.y - b.y) }; moved = true; } });
     cv.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x:e.clientX, y:e.clientY });
-      if (pinch && P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 10) { this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.d / d); pinch.d = d; } return; }
+      if (pinch && P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 10) { this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, Math.pow(pinch.d / d, S.set.cam || 1)); pinch.d = d; } return; }
       if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 8) moved = true; if (!moved) return;
-      if (this.focus) { this.yaw = clamp(drag.yaw - dx * .005, -.85, .85); return; }
+      if (this.focus) { this.yaw = clamp(drag.yaw - dx * .005 * (S.set.cam || 1), -.85, .85); return; }
       this.tx = drag.tx - dx * drag.u; this.ty = drag.ty + dy * drag.u; this.clampGoal(); this.c.x = this.tx; this.c.y = this.ty; // pegado al dedo
     });
     const up = e => { P.delete(e.pointerId); if (!P.size) { if (drag && !moved) { const t = performance.now(); if (t - lastTap < 280) { lastTap = 0; this.dbl(e.clientX, e.clientY); } else { lastTap = t; this.tap(e.clientX, e.clientY); } } drag = null; pinch = null; } else if (P.size === 1) { const [q] = [...P.values()]; start(q.x, q.y); pinch = null; } };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); drag = null; pinch = null; });
-    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.12 : .89); }, { passive:false });
+    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoomAt(e.clientX, e.clientY, Math.pow(e.deltaY > 0 ? 1.12 : .89, S.set.cam || 1)); }, { passive:false });
   },
   // doble toque: dentro de una sala sale; fuera acerca la vista a ese punto
   dbl(sx, sy) { if (this.focus) { UI.leaveRoom(); return; } this.zoomAt(sx, sy, .55); },
@@ -170,7 +184,7 @@ const R = {
     // iconos de recurso listo
     for (const rm of S.rooms) if (rm.ready) { const b = this.scr((rm.c + rm.w / 2) * CW, -(rm.r + .55) * CH, .3); if (Math.hypot(b.x - sx, b.y - sy) < 34) { const res = ROOMS[rm.t].res, r = collectAllOf(res); this.burst(sx, sy, RES[res].e, 7); this.floater(sx, sy - 30, '+' + r.tot, RES[res].e); this.floater(sx, sy - 56, '+' + r.amb, 'ambar'); UI.flyAmber(sx, sy); return; } }
     const h = this.hit(sx, sy); if (!h) return;
-    if (this.build) { if (this.valid.some(([r, c]) => r === h.r && c === h.c)) { const rm = build(this.build, h.r, h.c); if (rm) { this.burst(sx, sy, 'frag', 8); this.pop(rm.id); UI.afterBuild(rm); } } else AU.err(); return; }
+    if (this.build) { if (this.valid.some(([r, c]) => r === h.r && c === h.c)) { const rm = build(this.build, h.r, h.c); if (rm) { this.burst(sx, sy, 'frag', 8); this.burst(sx, sy + 10, 'dust', 12); this.pop(rm.id); UI.afterBuild(rm); } } else AU.err(); return; }
     // Brote tocado (en la sala abierta)
     if (this.focus) { let best = null, bd = 40; for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible || e.room !== this.focus) continue; const s = this.scr(e.m.position.x, e.m.position.y + .35, e.m.position.z), d = Math.hypot(s.x - sx, s.y - sy); if (d < bd) { bd = d; best = b; } } if (best) { AU.pop(); UI.brote(best.id); return; } }
     if (h.y > 0 && !this.focus) { AU.click(); UI.open('clan'); return; }
@@ -180,3 +194,5 @@ const R = {
   },
 };
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
+
+const isNight = () => { const h = new Date(now()).getHours(); return h >= 22 || h < 7; };

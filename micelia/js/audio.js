@@ -59,6 +59,19 @@ const AU = {
   build() { this.n(.15, .3, 300); [196, 262, 330].forEach((f, i) => this.t(f, .12, 'square', .1, 0, .05 + i * .06)); },
   hit() { if (!this.ok('hit', 90)) return; this.n(.08, .25, 1200); this.t(160, .1, 'square', .1, 80); },
   alarm() { for (let i = 0; i < 3; i++) { this.t(660, .18, 'square', .1, 440, i * .4); this.t(440, .18, 'square', .1, 660, i * .4 + .2); } },
+  drums() { if (!this.ok('drums', 800)) return; for (let i = 0; i < 6; i++) { this.t(110, .18, 'sine', .45, 50, i * .16); if (i % 2) this.n(.06, .2, 3000, i * .16); } },
+  ready() { if (!this.ok('ready', 700)) return; this.t(1175, .1, 'sine', .12); this.t(1568, .16, 'sine', .1, 0, .08); },
+  golden() { [784, 988, 1175, 1568, 1976].forEach((f, i) => this.t(f, .2, 'triangle', .12, 0, i * .06)); this.sparkle(); },
+  shutter() { this.n(.05, .4, 4000, 0, null, 'highpass'); this.n(.08, .3, 2000, .07); },
+  akey:'',
+  // himno del clan: cambia con el nivel del clan (más instrumentos) y con la capa que miras (tono y timbre)
+  anthem(lv, layer) {
+    const key = Math.min(4, Math.floor((lv - 1) / 4)) + ':' + layer; if (key === this.akey || !this.c) return; this.akey = key;
+    const tier = Math.min(4, Math.floor((lv - 1) / 4)), r = rng(77 + tier * 13), sc = [[0, 3, 5, 7, 10, 12, 15, 17], [0, 2, 4, 7, 9, 12, 14, 16], [0, 2, 3, 7, 8, 12, 14, 15], [0, 3, 5, 6, 7, 10, 12, 15], [0, 2, 5, 7, 9, 12, 14, 17]][layer % 5], lead = [], bass = [], prog = [0, 8, 5, 7];
+    let idx = 3; for (let i = 0; i < 32; i++) { idx = Math.max(0, Math.min(sc.length - 1, idx + Math.floor(r() * 5) - 2)); lead.push(r() < .38 + tier * .04 ? sc[idx] : null); bass.push(i % (tier >= 2 ? 4 : 8) === 0 ? prog[(i >> 3) % 4] - 12 : null); }
+    this.mu.pat = { lead, bass, root:[196, 174.6, 155.6, 146.8, 130.8][layer % 5], w:['triangle', 'triangle', 'sine', 'square', 'sawtooth'][layer % 5], drums:tier >= 1, spb:60 / (80 + tier * 6) / 2 };
+    if (!this.mu.timer) { this.mu.next = this.c.currentTime + .1; this.mu.timer = setInterval(() => this.sched(), 60); }
+  },
   mu:{ timer:0, step:0, next:0, pat:null },
   music() {
     if (!this.c) return; const r = rng(77), sc = [0, 3, 5, 7, 10, 12, 15, 17], lead = [], bass = [], prog = [0, 8, 5, 7];
@@ -72,6 +85,7 @@ const AU = {
       const s = this.mu.step, dl = this.mu.next - c.currentTime, f = n => p.root * Math.pow(2, n / 12);
       if (p.lead[s] !== null) this.t(f(p.lead[s]), p.spb * 1.6, p.w, .18, 0, dl, this.mg);
       if (p.bass[s] !== null) this.t(f(p.bass[s]), p.spb * 2.5, 'triangle', .3, 0, dl, this.mg);
+      if (p.drums && p.w === 'sawtooth' && s % 8 === 4) this.n(.25, .05, 300, dl, this.mg, 'lowpass');
       if (p.drums) { if (s % 4 === 0) this.t(130, .15, 'sine', .4, 45, dl, this.mg); if (s % 2 === 1) this.n(.04, .12, 7000, dl, this.mg, 'highpass'); }
       this.mu.next += p.spb; this.mu.step = (s + 1) % 32;
     }
