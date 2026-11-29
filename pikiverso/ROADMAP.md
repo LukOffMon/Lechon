@@ -7,6 +7,9 @@ Plan de ideas posteriores, ordenado por versiones. La regla de oro se mantiene e
 ## v1.0 — Lanzamiento (este PR) ✅
 6 mundos · 48 especies · 192 variantes · vistas 2D/2.5D/3D · tienda + bazar separado · Pase Salvaje gratis · misiones infinitas, diarias e historia · ~100 logros · huevos sorpresa · Gran Migración · exportar/importar copia · música y sonidos sintetizados.
 
+## v1.5 (esta actualización) ✅
+3D genuino con Three.js · mapa 20×20 con plaza, estanque, criadero, bazar y ruleta · criadero de híbridos con temporizadores · 12 mascotas con ventajas · ruleta y premio diario · 18 monumentos de lugares · vallas y kioscos que evolucionan con el nivel.
+
 ## v1.1 — Pulido y calidad de vida
 - Tutorial con flechas más detalladas y "modo zen" (sin avisos).
 - Botón "comprar lo mejor" (elige la mejora con mejor retorno).
@@ -60,7 +63,7 @@ Plan de ideas posteriores, ordenado por versiones. La regla de oro se mantiene e
 - Concursos de decoración con votación semanal.
 
 ## v3.0 — Gran salto visual
-- Modelos 3D low-poly opcionales (WebGL) con el mismo motor de datos.
+- Sombras dinámicas opcionales, agua con reflejos y animación por huesos (patas, alas, colas).
 - Fotomodo con filtros y marcos, exportar postal.
 - Clima dinámico real (tormentas, auroras, eclipses) que afecta la producción.
 - Banda sonora con más instrumentos y canciones por evento.

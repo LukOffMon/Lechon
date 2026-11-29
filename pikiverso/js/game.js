@@ -34,12 +34,13 @@ function newState(start, name) {
     worlds:{ [start]:newWorld() }, up:{}, xp:0, lvl:1,
     pass:{ s:seasonId(), xp:0, fc:{}, gc:{}, m:0 },
     mis:{ story:0, list:[], daily:{ d:'', list:[], bonus:0 }, streak:0, lastDaily:'', nid:1 },
-    stats:{ earned:0, collect:0, pet:0, stall:0, keeper:0, deco:0, egg:0, upgrade:0, vip:0, levels:0, missions:0, play:0, migrations:0, rainbow:0 },
+    stats:{ earned:0, collect:0, pet:0, stall:0, keeper:0, deco:0, egg:0, upgrade:0, vip:0, levels:0, missions:0, play:0, migrations:0, rainbow:0, breed:0 },
     ach:{}, dex:{}, eggs:1,
     inv:{ deco:{}, hats:['🎀'], themes:['clasico'], music:['clasica'], titles:['Novato del Parque'] },
     eq:{ music:'clasica', title:'Novato del Parque' },
     set:{ view:'iso', sfx:1, mus:1, q:'auto', yaw:.65, zoom:1 },
     baz:{ d:'', stock:[], bought:[] }, boost:0, frenzy:0, tut:0,
+    pets:{}, pet:'', treats:0, treatsBought:0, nest:{ slots:1, eggs:[] }, hyb:{}, spin:0, spins:0, login:{ d:'', n:0 },
   };
 }
 function normalize(d) {
@@ -49,7 +50,9 @@ function normalize(d) {
   WORLDS.forEach(w => { if (!d.order.includes(w.k)) d.order.push(w.k); });
   d.unlocked.forEach(k => { if (!d.worlds[k]) d.worlds[k] = newWorld(); merge(newWorld(), d.worlds[k]); });
   if (!d.unlocked.includes(d.cur)) d.cur = d.unlocked[0];
-  return d;
+  // v2: mapa 20x20 — devolver al inventario la decoración que quedó fuera del pasto
+  d.unlocked.forEach(k => { const D = d.worlds[k].deco; for (const t in D) { const [x, y] = t.split(',').map(Number); if (!(x >= 0 && y >= 0 && x < N && y < N && MAP[y][x] === 'G')) { d.inv.deco[D[t]] = (d.inv.deco[D[t]] || 0) + 1; delete D[t]; } } });
+  d.v = 2; return d;
 }
 
 // ---------- economía ----------
@@ -109,7 +112,7 @@ const charmMult = wk => 1 + charm(wk) * .02;
 const achCount = () => Object.keys(S.ach).length;
 function globalMult() {
   const t = now();
-  return (1 + S.seeds * .02) * MULT.glob * (S.boost > t ? 2 : 1) * (S.frenzy > t ? 7 : 1) * (1 + (S.lvl - 1) * .02) * (1 + achCount() * .01);
+  return (1 + S.seeds * .02) * MULT.glob * (S.boost > t ? 2 : 1) * (S.frenzy > t ? 7 : 1) * (1 + (S.lvl - 1) * .02) * (1 + achCount() * .01) * (1 + perk('inc') * .05) * (1 + hybCount() * .02);
 }
 function visitors(wk) {
   const W = S.worlds[wk]; let owned = 0, lv = 0;
@@ -128,7 +131,7 @@ function recalc() {
   }
 }
 const tankSec = () => 45 + 30 * U('tank');
-const petValue = () => Math.max(1, RATES.total * .5) * (1 + U('tap'));
+const petValue = () => Math.max(1, RATES.total * .5) * (1 + U('tap')) * (1 + perk('tap') * .25);
 
 function gain(x, silent) { if (!(x > 0)) return; S.piki += x; S.life += x; S.run += x; S.stats.earned += x; }
 let recalcT = 0, checkT = 0;
@@ -143,7 +146,7 @@ function tick(dt) {
   checkT -= dt; if (checkT <= 0) { checkT = 1; checkAll(); }
 }
 function offline(sec) {
-  recalc(); const cap = (2 + U('offline')) * 3600; sec = Math.min(sec, cap); let got = 0;
+  recalc(); const cap = (2 + U('offline') + perk('offline') * .5) * 3600; sec = Math.min(sec, cap); let got = 0;
   for (const wk of S.unlocked) {
     const W = S.worlds[wk], r = RATES[wk];
     W.hab.forEach((h, i) => { if (!h.l) return; if (h.k) got += r.hab[i] * sec; else h.t = Math.min(h.t + r.hab[i] * sec, r.hab[i] * tankSec()); });
@@ -154,7 +157,7 @@ function offline(sec) {
 
 // ---------- progreso del jugador ----------
 const xpNeed = l => Math.floor(40 * Math.pow(l, 1.65));
-const FEATURES = { deco:2, bazar:3, eggs:4, worlds:5, migrate:8 };
+const FEATURES = { deco:2, bazar:3, pets:3, eggs:4, nest:5, worlds:5, migrate:8 };
 const has = f => S.lvl >= FEATURES[f];
 function addXP(n) {
   S.xp += n;
@@ -162,11 +165,12 @@ function addXP(n) {
     S.xp -= xpNeed(S.lvl); S.lvl++;
     const rw = { b:5 + S.lvl, egg:S.lvl % 5 === 0 ? 1 : 0 };
     S.brillos += rw.b; S.eggs += rw.egg;
+    if (S.lvl === FEATURES.pets) grantPet('perrito');
     const unl = Object.keys(FEATURES).filter(k => FEATURES[k] === S.lvl);
     emit('levelup', { lvl:S.lvl, rw, unl });
   }
 }
-function passXP(n) { S.pass.xp += n; }
+function passXP(n) { S.pass.xp += n * (1 + perk('xp') * .06); }
 
 // ---------- acciones ----------
 function spend(c) { if (S.piki + 1e-9 < c) { AU.err(); emit('toast', { t:'¡Faltan Pikitinis!', c:'bad' }); return false; } S.piki -= c; return true; }
@@ -274,8 +278,9 @@ const MT = {
   levels:{ npc:'castor', txt:m => `Compra ${m.n} niveles de hábitat` },
   world:{ npc:'tortu', txt:m => `Desbloquea un mundo nuevo` },
   migrate:{ npc:'tortu', txt:m => `Haz una Gran Migración` },
+  breed:{ npc:'raton', txt:m => `Cría ${m.n} huevo${m.n > 1 ? 's' : ''} en el Criadero` },
 };
-const COUNTERS = ['collect', 'pet', 'stall', 'keeper', 'deco', 'egg', 'upgrade', 'vip', 'earned', 'levels'];
+const COUNTERS = ['collect', 'pet', 'stall', 'keeper', 'deco', 'egg', 'upgrade', 'vip', 'earned', 'levels', 'breed'];
 const STORY = [
   { type:'buyHab', i:0, say:'¡Bienvenido a Pikiverso! Soy la Profesora Lulú. Empecemos: toca el terreno con el cartel 🏗️ y construye tu primer hábitat.' },
   { type:'collect', n:3, say:'¡Mira esas monedas! Los hábitats llenan un tanque de Pikitinis. Tócalos para recogerlos.' },
@@ -290,6 +295,7 @@ const STORY = [
   { type:'egg', n:1, say:'Dr. Ratón encontró un huevo sorpresa. Ábrelo en el Pikidex o en el Bazar.' },
   { type:'upgrade', n:1, say:'En la Tienda › Mejoras hay comida gourmet que triplica la producción.' },
   { type:'habLvl', i:1, n:25, say:'¡Otro hito! Sube el segundo hábitat a nivel 25.' },
+  { type:'breed', n:1, say:'¡Abrí el Criadero (el edificio morado con el huevo)! Cruza dos especies y descubre un híbrido. Cada híbrido da +2% de ingresos para siempre.' },
   { type:'buyHab', i:4, say:'El parque crece. ¡Construye el quinto hábitat!' },
   { type:'world', n:1, say:'Abuela Tortu cuenta que existen otros mundos… Desbloquea uno en Tienda › Mundos.' },
   { type:'buyHab', i:7, say:'¡El hábitat legendario de tu primer mundo te espera!' },
@@ -321,6 +327,7 @@ function genMission(daily, extraAvoid = []) {
   if (W.st.some(l => l) || owned.length) opts.push(['stall', { n:(5 + Math.floor(Math.random() * 15)) * k }]);
   if (has('deco')) opts.push(['deco', { n:(1 + Math.floor(Math.random() * 3)) * k }]);
   if (has('eggs') && S.eggs > 0) opts.push(['egg', { n:1 }]);
+  if (has('nest') && ownedSpecies().length >= 2) opts.push(['breed', { n:daily ? 3 : 1 }]);
   opts.push(['vip', { n:(1 + Math.floor(Math.random() * 2)) * k }]);
   if (W.hab.some(h => h.l && !h.k)) opts.push(['keeper', { n:1 }]);
   const avoid = S.mis.list.map(m => m.type).concat(extraAvoid);
@@ -373,6 +380,8 @@ const ACH = [];
   tier('mis', [10, 50, 100, 250, 500, 1000, 2500], 'Aventurero', v => `Completa ${v} misiones`, () => S.stats.missions, 5);
   tier('play', [1, 5, 10, 25, 50, 100, 200, 300], 'Veterano', v => `Juega ${v} horas`, () => S.stats.play / 3600, 10);
   tier('keep', [1, 8, 24, 48], 'Jefe de personal', v => `Contrata ${v} cuidadores`, () => S.stats.keeper, 5);
+  tier('hyb', [1, 5, 10, 25, 50, 100, 250, 500], 'Genetista', v => `Descubre ${v} híbridos`, () => hybCount(), 10);
+  tier('pets', [2, 4, 8, 12], 'Amigo de mascotas', v => `Ten ${v} mascotas`, () => Object.keys(S.pets).length, 15);
   tier('plv', [5, 10, 20, 30, 50, 75, 100], 'Leyenda', v => `Alcanza nivel de jugador ${v}`, () => S.lvl, 10);
 })();
 function checkAll() {
@@ -504,4 +513,73 @@ function parseBackup(text) {
   const ok = hashStr(JSON.stringify(obj.data)).toString(16) === obj.sum;
   return { data:normalize(obj.data), ok, fecha:obj.fecha, parque:obj.parque };
 }
-function setState(s) { S = window.S = s; buildUpgrades(); recalc(); refreshMissions(); }
+function setState(s) { S = window.S = s; if (has('pets') && !Object.keys(S.pets).length) { S.pets.perrito = 1; S.pet = 'perrito'; } buildUpgrades(); recalc(); refreshMissions(); }
+
+// ---------- Mascotas ----------
+const petLvl = id => S.pets[id] || 0;
+function perk(t) { const p = PET[S.pet]; return p && p.perk === t ? petLvl(S.pet) : 0; }
+const autoEvery = () => Math.max(3, 15 - petLvl(S.pet));
+const treatCost = () => Math.max(60, (RATES.total || 1) * 25);
+const treatNeed = id => petLvl(id) * 3;
+function grantPet(id) { if (!S.pets[id]) { S.pets[id] = 1; if (!S.pet) S.pet = id; emit('toast', { t:`🐾 ¡Nueva mascota: ${PET[id].n}!`, c:'gold' }); emit('pet'); return true; } return false; }
+function buyPet(id) {
+  const p = PET[id]; if (S.pets[id]) { S.pet = id; AU.pop(); emit('pet'); emit('change'); return; }
+  if (S.brillos < p.b) { AU.err(); emit('toast', { t:'Faltan Brillitos — ¡gánalos jugando!', c:'bad' }); return; }
+  S.brillos -= p.b; grantPet(id); S.pet = id; AU.fanfare(); emit('pet'); emit('change');
+}
+function buyTreats(n) { const c = treatCost() * n; if (!spend(c)) return; S.treats += n; S.treatsBought += n; AU.buy(); emit('change'); }
+function feedPet(id) {
+  const l = petLvl(id); if (!l || l >= 10) return;
+  if (S.treats < treatNeed(id)) { AU.err(); emit('toast', { t:`Necesitas ${treatNeed(id)} 🍪 galletas`, c:'bad' }); return; }
+  S.treats -= treatNeed(id); S.pets[id]++; addXP(15); passXP(40); AU.up(); emit('toast', { t:`🍪 ¡${PET[id].n} subió a nivel ${S.pets[id]}!`, c:'good' }); recalc(); emit('feed', id); emit('change');
+}
+// ---------- Criadero de híbridos (temporizadores reales, siguen sin conexión) ----------
+const ownedSpecies = () => { const out = []; S.unlocked.forEach(k => WK[k].sp.forEach((sp, i) => { if (S.worlds[k].hab[i].l) out.push(sp[0]); })); return out; };
+const hybKey = (a, b) => 'h_' + [a, b].sort().join('_');
+const hybCount = () => Object.keys(S.hyb).length;
+function hybName(k) {
+  const [, a, b] = k.split('_'), A = SPECIES[a].n.split(' ')[0], Bn = SPECIES[b].n.split(' ')[0];
+  return A.slice(0, Math.ceil(A.length / 2)) + Bn.slice(Math.floor(Bn.length / 2)).toLowerCase();
+}
+const hybEmoji = k => { const [, a, b] = k.split('_'); return SPECIES[a].e + SPECIES[b].e; };
+function breedCost(a, b) { const A = SPECIES[a], Bs = SPECIES[b]; return Math.max(HC0(wi(A.w), A.i), HC0(wi(Bs.w), Bs.i)) * 15; }
+function breedTime(a, b) { const A = SPECIES[a], Bs = SPECIES[b]; return Math.min(4 * 3600, (60 + (A.i + Bs.i) * 45 + (wi(A.w) + wi(Bs.w)) * 300) * (S.hyb[hybKey(a, b)] ? .5 : 1)); }
+const nestSlotCost = () => [0, 150, 400, 900][S.nest.slots] || Infinity;
+function startBreed(a, b) {
+  if (a === b) { emit('toast', { t:'Elige dos especies distintas', c:'bad' }); return false; }
+  if (S.nest.eggs.length >= S.nest.slots) { emit('toast', { t:'Todos los nidos están ocupados', c:'bad' }); return false; }
+  if (!spend(breedCost(a, b))) return false;
+  const t = breedTime(a, b); S.nest.eggs.push({ a, b, st:now(), end:now() + t * 1000 }); addXP(10); passXP(25); AU.buy(); emit('change'); return true;
+}
+const speedCost = e => Math.max(1, Math.ceil((e.end - now()) / 60000 / 3));
+function speedBreed(i) { const e = S.nest.eggs[i]; if (!e) return; const c = speedCost(e); if (S.brillos < c) { AU.err(); emit('toast', { t:'Faltan Brillitos', c:'bad' }); return; } S.brillos -= c; e.end = now(); AU.sparkle(); emit('change'); }
+function hatchBreed(i) {
+  const e = S.nest.eggs[i]; if (!e || e.end > now()) return null;
+  S.nest.eggs.splice(i, 1); const k = hybKey(e.a, e.b), isNew = !S.hyb[k];
+  let res;
+  if (Math.random() < (isNew ? .65 : .45)) { S.hyb[k] = (S.hyb[k] || 0) + 1; res = { hyb:k, isNew }; if (!isNew) S.brillos += 5; }
+  else { const sk = Math.random() < .5 ? e.a : e.b, r = Math.random(), v = r < .03 ? 'r' : r < .15 ? 'g' : r < .45 ? 's' : 'n'; const d = S.dex[sk] = S.dex[sk] || {}; const nw = !d[v]; d[v] = (d[v] || 0) + 1; if (!nw) S.brillos += VARIANTS[v].dup; if (v === 'r') S.stats.rainbow++; res = { sk, v, isNew:nw }; }
+  S.stats.breed = (S.stats.breed || 0) + 1; addXP(20); passXP(60); recalc(); emit('change'); return res;
+}
+function buyNestSlot() { const c = nestSlotCost(); if (S.brillos < c) { AU.err(); emit('toast', { t:'Faltan Brillitos', c:'bad' }); return; } S.brillos -= c; S.nest.slots++; AU.fanfare(); emit('change'); }
+// ---------- Ruleta y recompensa diaria ----------
+const SPIN_EVERY = 6 * 3600 * 1000;
+const spinReady = () => now() >= S.spin;
+function spinWheel(paid) {
+  if (!paid && !spinReady()) return -1;
+  if (paid) { if (S.brillos < 10) { AU.err(); emit('toast', { t:'Faltan Brillitos', c:'bad' }); return -1; } S.brillos -= 10; } else S.spin = now() + SPIN_EVERY;
+  const tot = WHEEL.reduce((a, w) => a + w.w, 0); let r = Math.random() * tot, i = 0;
+  for (; i < WHEEL.length; i++) { r -= WHEEL[i].w; if (r <= 0) break; }
+  S.spins++; return Math.min(i, WHEEL.length - 1);
+}
+function grantWheel(i) { const w = WHEEL[i]; if (w.t === 'piki') gain(Math.max(100, RATES.total * w.n)); else if (w.t === 'treat') S.treats += w.n; else grant(w); passXP(20); emit('change'); }
+function loginCheck() {
+  const t = today(); if (S.login.d === t) return null;
+  const yest = (() => { const d = new Date(now() - DAY); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })();
+  if (S.login.d !== yest) S.login.n = 0;
+  const day = S.login.n % 7, rw = LOGIN[day]; S.login.d = t; S.login.n++;
+  if (rw.t === 'pet') { const left = PETS.filter(p => !S.pets[p.id]); if (left.length) grantPet(left[Math.floor(Math.random() * left.length)].id); else S.brillos += 80; S.eggs += 3; }
+  else if (rw.t === 'treat') S.treats += rw.n; else grant(rw);
+  return { day, rw };
+}
+function rwText(rw) { if (rw.t === 'treat') return ['🍪', rw.n + ' galletas']; if (rw.t === 'pet') return ['🐾', 'Mascota sorpresa + 3 🥚']; if (rw.t === 'piki') return ['🪙', rw.n / 60 + ' min de ingresos']; return rwLabel(rw); }

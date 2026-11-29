@@ -70,8 +70,15 @@ Cada mundo tiene su paleta, su música procedural (escala y tempo propios), su c
 ## 9. NPCs
 Profesora Lulú 🦉 (historia), Capitán Castor 🦫 (construcción), Chef Koala 🐨 (puestos), Mimí 🐱 (decoración), Don Pepe 🦝 (bazar), Dr. Ratón 🐭 (huevos/caricias), Zorro Turbo 🦊 (eventos), Abuela Tortu 🐢 (mundos/migración). Pasean por el parque, hablan con globos y dan misiones.
 
-## 10. Vistas 2D · 2.5D · 3D
-Un solo motor: el mismo mundo se proyecta en **cenital 2D**, **isométrico 2.5D** o **perspectiva 3D giratoria** (botones ⟲ ⟳ o dos dedos). Zoom con pellizco/rueda, arrastrar para mover.
+## 10. 3D genuino (estilo juegos de parque móviles)
+Motor WebGL (Three.js) con modelos low-poly construidos por código: 48 animales reconocibles (orejas, trompas, cuernos, rayas, alas…), 8 NPCs con su accesorio, 12 mascotas, visitantes, cuidadores, kioscos con toldo, vallas que mejoran con el nivel (madera → piedra → oro → cristal), árboles por mundo, montañas, mar animado, nubes, gaviotas y monumentos.
+Tres cámaras: **3D** perspectiva, **ISO** 2.5D y **Plano** 2D, todas giratorias. Cada objeto se "hornea" en una malla → ~135 draw calls con el parque lleno.
+
+## 10b. Bucles adictivos tipo Dragon City (sin pagar nunca)
+- **Criadero de híbridos**: cruza dos especies, espera un temporizador real (sigue sin conexión) y descubre híbridos (más de 1.000 combinaciones, +2% de ingresos cada uno). Acelerar cuesta Brillitos ganados jugando.
+- **Mascotas** (12): te siguen por el parque; ventajas como recoger tanques solas, +ingresos, +suerte; se alimentan con galletas 🍪.
+- **Ruleta** gratis cada 6 h y **premio diario** de 7 días con mascota sorpresa.
+- **Lugares**: 3 monumentos por mundo (pirámide, iglú, barco pirata, castillo de caramelo, templo de fuego…) con enorme encanto.
 
 ## 11. Diversión visual y sonora
 Animales que saltan con squash & stretch, corazones al acariciar, monedas que vuelan al marcador, confeti en los hitos, ciclo día/noche con farolitos que brillan, clima por mundo, nubes, burbujas de pensamiento de los visitantes, visitantes VIP 👑, mariposa dorada, huevos que se agitan y revelan con rayos.
@@ -87,7 +94,7 @@ Sonido 100% sintetizado: monedas, compras, fanfarrias, voces distintas por espec
 - Prestigio con raíz cuadrada: cada migración es más rápida y llega más lejos.
 
 ## 13. Ligero para cualquier celular
-- Sin frameworks ni imágenes ni audio: **~140 KB** de código (≈35 KB comprimido).
+- Sin imágenes ni audio: el juego (~200 KB) + Three.js (~150 KB comprimido) cargan en segundos en cualquier celular.
 - Emojis rasterizados una vez y cacheados; límite de visitantes/partículas según calidad; DPR adaptativo; pausa en segundo plano.
 - Calidad Auto / Ligera / Alta.
 

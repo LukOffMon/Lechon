@@ -9,10 +9,11 @@ Tycoon de parques de animales para navegador. **Gratis, sin micropagos, sin anun
 ## Controles
 - Toca hábitats, monedas 🪙, animales, vecinos y la mariposa dorada 🦋.
 - Arrastra para mover la cámara, pellizca o usa ＋/－ para zoom.
-- Botón de vista: **2D → 2.5D → 3D**. En 3D gira con ⟲ ⟳ o con dos dedos.
+- Botón de vista: **3D → ISO (2.5D) → Plano (2D)**, todo con modelos 3D reales. Gira con ⟲ ⟳ o con dos dedos.
+- Edificios del parque: 🥚 Criadero de híbridos, 🦝 Bazar y 🎡 Ruleta; botones laterales para ruleta, criadero, mascotas y premio diario.
 
 ## Copia de seguridad
 Más → 💾 Guardar: descarga un `.json` o copia un código; impórtalo en cualquier dispositivo.
 
 ## Técnica
-HTML + CSS + JavaScript sin dependencias (~140 KB). Gráficos con Canvas 2D (emojis cacheados) y sonido sintetizado con WebAudio.
+HTML + CSS + JavaScript. 3D con Three.js r149 (incluido en `vendor/`, ~150 KB comprimido): todos los modelos (48 animales, NPCs, mascotas, árboles, edificios, decoración, sombreros) se construyen con primitivas low-poly y se "hornean" en una sola malla por objeto. Sonido sintetizado con WebAudio. El progreso se guarda en el navegador (localStorage) y se puede exportar.

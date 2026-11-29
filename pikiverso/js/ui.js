@@ -7,11 +7,15 @@ const UI = {
   init() {
     document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { AU.init(); AU.click(); this.open(b.dataset.p); });
     $('sh-x').onclick = () => this.close();
-    $('vbtn').onclick = () => { const o = ['2d', 'iso', '3d']; S.set.view = o[(o.indexOf(S.set.view) + 1) % 3]; AU.whoosh(); this.syncSide(); this.toast({ t:{ '2d':'Vista 2D cenital', iso:'Vista 2.5D isométrica', '3d':'Vista 3D — gira con ⟲ ⟳ o dos dedos' }[S.set.view] }); };
-    $('zin').onclick = () => S.set.zoom = clamp(S.set.zoom * 1.2, .45, 2.6);
-    $('zout').onclick = () => S.set.zoom = clamp(S.set.zoom / 1.2, .45, 2.6);
-    $('rotl').onclick = () => this.spin(-1); $('rotr').onclick = () => this.spin(1);
+    $('vbtn').onclick = () => { const o = ['3d', 'iso', '2d']; S.set.view = o[(o.indexOf(S.set.view) + 1) % 3]; AU.whoosh(); this.syncSide(); this.toast({ t:{ '2d':'Vista Plano (2D desde arriba)', iso:'Vista ISO (2.5D)', '3d':'Vista 3D — gira con ⟲ ⟳ o dos dedos' }[S.set.view] }); };
+    $('zin').onclick = () => S.set.zoom = clamp(S.set.zoom * 1.2, .5, 3);
+    $('zout').onclick = () => S.set.zoom = clamp(S.set.zoom / 1.2, .5, 3);
+    $('rotl').onclick = () => this.spin3(-1); $('rotr').onclick = () => this.spin3(1);
     $('wbtn').onclick = () => this.open('shop', 'worlds');
+    $('bwheel').onclick = () => { AU.init(); AU.click(); this.wheel(); };
+    $('bnest').onclick = () => { AU.init(); AU.click(); this.open('nest'); };
+    $('bpet').onclick = () => { AU.init(); AU.click(); this.open('shop', 'pets'); };
+    $('bcal').onclick = () => { AU.init(); AU.click(); this.calendar(); };
     $('pf').onclick = () => this.open('more', 'perfil');
     $('quest').onclick = () => { const m = S.mis.list.find(x => x.story); if (m && isDone(m)) this.npc('lulu'); else this.open('mis'); };
     const sb = $('sh-b');
@@ -28,8 +32,8 @@ const UI = {
     on('levelup', e => { R.confetti(); AU.fanfare(); const names = { deco:'🌷 Decoración', bazar:'🦝 Bazar de Don Pepe', eggs:'🥚 Huevos sorpresa', worlds:'🌍 Nuevos mundos', migrate:'🌱 Gran Migración' }; this.toast({ t:`🎉 ¡Nivel ${e.lvl}! +${e.rw.b} ✨${e.rw.egg ? ' +1 🥚' : ''}${e.unl.length ? ' · Desbloqueado: ' + e.unl.map(u => names[u]).join(', ') : ''}`, c:'gold' }); });
     this.syncSide();
   },
-  spin(d) { if (S.set.view !== '3d') { S.set.view = '3d'; this.syncSide(); } const t0 = S.set.yaw, t1 = t0 + d * Math.PI / 4, st = performance.now(); AU.whoosh(); const f = n => { const k = Math.min(1, (n - st) / 350); S.set.yaw = t0 + (t1 - t0) * (1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); },
-  syncSide() { $('vbtn').textContent = { '2d':'2D', iso:'2.5D', '3d':'3D' }[S.set.view]; const r = S.set.view === '3d'; $('rotl').style.display = $('rotr').style.display = r ? '' : 'none'; },
+  spin3(d) { const t0 = S.set.yaw, t1 = t0 + d * Math.PI / 4, st = performance.now(); AU.whoosh(); const f = n => { const k = Math.min(1, (n - st) / 350); S.set.yaw = t0 + (t1 - t0) * (1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); },
+  syncSide() { $('vbtn').textContent = { '2d':'Plano', iso:'ISO', '3d':'3D' }[S.set.view]; },
   // ---------- HUD ----------
   hud(force) {
     $('piki').textContent = fmt(S.piki); $('pps').textContent = fmt(RATES.total || 0) + '/s';
@@ -46,10 +50,12 @@ const UI = {
     badge('b-mis', misDone);
     const pt = passTier(); let pc = 0; for (let i = 0; i < pt.t; i++) { if (!S.pass.fc[i]) pc++; if (S.pass.m >= GOLD_REQ && !S.pass.gc[i]) pc++; } badge('b-pass', pc);
     badge('b-dex', has('eggs') ? S.eggs : 0);
+    badge('b-wheel', spinReady() ? '!' : 0); badge('b-nest', has('nest') ? S.nest.eggs.filter(e => e.end <= now()).length : 0);
+    $('bnest').style.display = has('nest') ? '' : 'none'; $('bpet').style.display = has('pets') ? '' : 'none';
   },
   frame(dt) {
     this.hudT -= dt; if (this.hudT <= 0) { this.hudT = .25; this.hud(); }
-    this.rT -= dt; if (this.panel && this.rT <= 0 && !this.busy) { this.rT = 1; if (['shop', 'hab', 'stall', 'mis', 'more', 'bazar'].includes(this.panel)) this.render(); }
+    this.rT -= dt; if (this.panel && this.rT <= 0 && !this.busy) { this.rT = 1; if (['shop', 'hab', 'stall', 'mis', 'more', 'bazar', 'nest'].includes(this.panel)) this.render(); }
   },
   toast(o) { const d = document.createElement('div'); d.className = 'toast ' + (o.c || ''); d.textContent = o.t; $('toasts').appendChild(d); setTimeout(() => d.remove(), 3300); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); },
   flyCoins(x, y, n) {
@@ -59,6 +65,7 @@ const UI = {
   },
   // ---------- paneles ----------
   open(p, tab, arg) {
+    if (p === 'nest' && !has('nest')) { this.toast({ t:`🥚 El Criadero abre en nivel ${FEATURES.nest}`, c:'bad' }); return; }
     if (p === 'bazar' && !has('bazar')) { this.toast({ t:`🦝 El Bazar abre en nivel ${FEATURES.bazar}`, c:'bad' }); return; }
     this.panel = p; this.arg = arg; this.tab = tab || { shop:'hab', mis:'mis', more:'perfil', dex:S.cur }[p] || null;
     R.sel = p === 'hab' ? { k:'hab', i:arg } : null;
@@ -79,6 +86,7 @@ const UI = {
     else if (p === 'mis') { t = '📜 Misiones y logros'; h = this.mis(); }
     else if (p === 'dex') { t = '📖 Pikidex'; h = this.dex(); }
     else if (p === 'more') { t = '⚙️ Más'; h = this.more(); }
+    else if (p === 'nest') { t = '🥚 Criadero de híbridos'; h = this.nest(); }
     $('sh-t').textContent = t; $('sh-b').innerHTML = h;
   },
   multSeg() { return `<div class="seg">${[1, 10, 100, 'max'].map(m => `<button data-act="mult" data-a="${m}" class="${this.mult == m ? 'on' : ''}">${m === 'max' ? 'MÁX' : '×' + m}</button>`).join('')}</div>`; },
@@ -93,7 +101,7 @@ const UI = {
     return `<div class="row"><div class="em" data-act="openHab" data-a="${i}">${sp[2]}</div><div class="mid" data-act="openHab" data-a="${i}"><div class="t">${sp[1]} · Nv ${h.l}</div><div class="s">${fmt(RATES[wk].hab[i])}/s ${h.k ? '· 👷 auto' : ''} · hito ${nm}</div><div class="prog"><i style="width:${(h.l - pm) / (nm - pm) * 100}%"></i></div></div>${this.costBtn(sumCost(c0, r, h.l, n), 'buyHab', i, '+' + n + ' Nv')}</div>`;
   },
   shop() {
-    this.tabs([['hab', '🏞️ Hábitats'], ['stall', '🍦 Puestos'], ['upg', '⬆️ Mejoras'], ['deco', '🌷 Decoración'], ['worlds', '🌍 Mundos']]);
+    this.tabs([['hab', '🏞️ Hábitats'], ['stall', '🍦 Puestos'], ['upg', '⬆️ Mejoras'], ['deco', '🌷 Decoración'], ['lugares', '🏛️ Lugares'], ['pets', '🐾 Mascotas'], ['worlds', '🌍 Mundos']]);
     const wk = S.cur, w = wi(wk), W = S.worlds[wk];
     if (this.tab === 'hab') return `<div class="free">🎁 Todo se compra con Pikitinis ganados jugando · sin micropagos</div>` + this.multSeg() + [0, 1, 2, 3, 4, 5, 6, 7].map(i => this.habRow(i)).join('');
     if (this.tab === 'stall') {
@@ -114,6 +122,18 @@ const UI = {
         + (inv.length ? `<h4>🎒 Tu inventario</h4><div class="grid">${inv.map(k => `<button class="card" data-act="decoPick" data-a="${k}"><span class="tag">×${S.inv.deco[k]}</span><span class="em">${DECO[k].e}</span>${DECO[k].n}<br>+${DECO[k].c} ✨</button>`).join('')}</div>` : '')
         + `<h4>🏪 Catálogo</h4><div class="grid">${DECOS.map(d => { const lk = S.lvl < d.lv, c = decoCost(d.id); return `<button class="card ${lk ? 'sil' : ''}" data-act="decoPick" data-a="${d.id}"><span class="em">${d.e}</span>${d.n}<br>+${d.c} encanto<br>${lk ? '🔒 Nv ' + d.lv : `<b style="color:${S.piki >= c ? '#16a34a' : '#94a3b8'}">🪙 ${fmt(c)}</b>`}</button>`; }).join('')}</div>`
         + `<h4>🎨 Tema del parque</h4><div class="grid">${S.inv.themes.map(t => `<button class="card ${S.worlds[wk].theme === t ? 'on' : ''}" data-act="theme" data-a="${t}"><span class="em">🎨</span>${THEMES[t].n}</button>`).join('')}</div>`;
+    }
+    if (this.tab === 'lugares') {
+      if (!has('deco')) return `<div class="note">🏛️ Los lugares se desbloquean en nivel ${FEATURES.deco}.</div>`;
+      return `<div class="note">🏛️ Monumentos únicos de ${WK[wk].n}. Dan muchísimo encanto (multiplican todo el mundo) y hacen tu parque inconfundible.</div><div class="grid">` + LUGARES[wk].map(([id]) => { const d = DECO[id], lk = S.lvl < d.lv, c = decoCost(id), inv = S.inv.deco[id] || 0; return `<button class="card ${lk ? 'sil' : ''}" data-act="decoPick" data-a="${id}">${inv ? `<span class="tag">×${inv}</span>` : ''}<span class="em">${d.e}</span>${d.n}<br>+${d.c} encanto<br>${lk ? '🔒 Nv ' + d.lv : `<b style="color:${S.piki >= c ? '#16a34a' : '#94a3b8'}">🪙 ${fmt(c)}</b>`}</button>`; }).join('') + '</div><div class="note">🌍 Cada mundo tiene sus propios lugares: ¡viaja para coleccionarlos todos!</div>';
+    }
+    if (this.tab === 'pets') {
+      if (!has('pets')) return `<div class="note">🐾 Las mascotas llegan en nivel ${FEATURES.pets}. ¡Te regalaremos un perrito!</div>`;
+      const ap = PET[S.pet], tc = treatCost();
+      return `<div class="note">🐾 Tu mascota pasea por el parque contigo (toca el suelo y te sigue). Cada una tiene una ventaja que crece al alimentarla con 🍪.</div>`
+        + (ap ? `<div class="row"><div class="em">${ap.e}</div><div class="mid"><div class="t">${ap.n} · Nv ${petLvl(S.pet)}/10</div><div class="s">${PERKS[ap.perk]}${ap.perk === 'auto' ? ` (cada ${autoEvery()} s)` : ''}</div></div>${petLvl(S.pet) < 10 ? `<button class="btn ${S.treats >= treatNeed(S.pet) ? 'gold' : 'no'}" data-act="feed" data-a="${S.pet}">Alimentar<small>🍪 ${treatNeed(S.pet)}</small></button>` : '<b>MÁX</b>'}</div>` : '')
+        + `<h4>🍪 Galletas de mascota <span style="float:right">Tienes ${S.treats}</span></h4><div style="display:flex;gap:6px">${[1, 5, 20].map(n => this.costBtn(tc * n, 'treats', n, '+' + n + ' 🍪', 'alt')).join('')}</div>`
+        + `<h4>🏠 Colección de mascotas (${Object.keys(S.pets).length}/${PETS.length})</h4><div class="grid">` + PETS.map(p => { const own = S.pets[p.id]; return `<button class="card ${S.pet === p.id ? 'on' : ''}" data-act="petPick" data-a="${p.id}"><span class="em">${p.e}</span>${p.n}<br><small>${PERKS[p.perk]}</small><br>${own ? (S.pet === p.id ? '✅ Activa' : 'Nv ' + own + ' · Usar') : `<b style="color:${S.brillos >= p.b ? '#7c3aed' : '#94a3b8'}">✨ ${p.b}</b>`}</button>`; }).join('') + '</div>';
     }
     if (this.tab === 'worlds') {
       return `<div class="note">🐢 Abuela Tortu: cada mundo es un parque nuevo que produce a la vez que los demás. ¡Viaja cuando quieras!</div>` + S.order.map((k, w) => {
@@ -179,7 +199,8 @@ const UI = {
       + `<div class="note">📖 Historia: capítulo ${Math.min(M.story + 1, STORY.length)}/${STORY.length}${M.story >= STORY.length ? ' — ¡completada! Las misiones de vecinos son infinitas.' : ''}</div>`;
   },
   dex() {
-    const tabs = S.order.map(k => [k, WK[k].e]); this.tabs(tabs);
+    const tabs = S.order.map(k => [k, WK[k].e]); tabs.push(['hyb', '🧬']); this.tabs(tabs);
+    if (this.tab === 'hyb') { const ks = Object.keys(S.hyb); return `<div class="note">🧬 Híbridos descubiertos: <b>${ks.length}</b> · cada uno da +2% de ingresos para siempre (ahora ×${(1 + ks.length * .02).toFixed(2)}). Hay más de mil combinaciones: ¡cruza en el Criadero!</div>` + (has('nest') ? '<button class="btn gold wide" data-act="go" data-a="nest">🥚 Ir al Criadero</button>' : '') + `<div class="grid">${ks.map(k => `<div class="card"><span class="em" style="font-size:26px">${hybEmoji(k)}</span>${esc(hybName(k))}<br><small>×${S.hyb[k]}</small></div>`).join('') || '<p>Aún no tienes híbridos.</p>'}</div>`; }
     const wk = this.tab || S.cur, Wd = WK[wk], un = S.unlocked.includes(wk);
     const total = Object.keys(SPECIES).length * 4, got = Object.values(S.dex).reduce((a, d) => a + Object.keys(d).length, 0);
     return `<div class="note">📖 Colección: ${got}/${total} (${(got / total * 100).toFixed(1)}%) · Variantes: ⚪ Normal ×1.1 · 🔵 Brillante ×1.3 · 🟡 Dorado ×1.75 · 🌈 Arcoíris ×3</div>`
@@ -197,7 +218,7 @@ const UI = {
         <h4>🏷️ Título</h4><div class="grid">${S.inv.titles.map(t => `<button class="card ${S.eq.title === t ? 'on' : ''}" data-act="title" data-a="${esc(t)}"><span class="em">🏷️</span>${esc(t)}</button>`).join('')}</div>
         <h4>📊 Estadísticas</h4>` + [['Pikitinis totales', fmt(S.life)], ['Ingresos', fmt(RATES.total) + '/s'], ['Multiplicador global', '×' + fmt(globalMult())], ['Niveles comprados', fmt(st.levels)], ['Caricias', fmt(st.pet)], ['Huevos abiertos', fmt(st.egg)], ['Misiones', fmt(st.missions)], ['Mariposas / VIP', fmt(st.vip)], ['Migraciones', st.migrations], ['Tiempo jugado', fmtTime(st.play)]].map(r => `<div class="stat"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
     }
-    if (this.tab === 'save') return `<div class="note">💾 El juego se guarda solo en este dispositivo cada pocos segundos. Exporta una copia de seguridad para no perder nunca tu parque o para pasarlo a otro celular.</div>
+    if (this.tab === 'save') return `<div class="note">💾 Tu progreso se guarda automáticamente en este navegador cada pocos segundos. Exporta una copia de seguridad para no perder nunca tu parque o para pasarlo a otro celular.</div>
       <button class="btn wide" data-act="exportFile">📤 Descargar copia (.json)</button>
       <button class="btn alt wide" data-act="exportCode">📋 Copiar código de copia</button>
       <button class="btn gold wide" data-act="importFile">📥 Importar desde archivo</button>
@@ -213,17 +234,59 @@ const UI = {
     if (this.tab === 'ajustes') return `<div class="opt">🔊 Efectos <button class="btn sm ${S.set.sfx ? '' : 'no'}" data-act="tog" data-a="sfx">${S.set.sfx ? 'Sí' : 'No'}</button></div>
       <div class="opt">🎵 Música <button class="btn sm ${S.set.mus ? '' : 'no'}" data-act="tog" data-a="mus">${S.set.mus ? 'Sí' : 'No'}</button></div>
       <div class="opt">📱 Calidad gráfica</div><div class="seg">${[['auto', 'Auto'], ['low', 'Ligera'], ['high', 'Alta']].map(q => `<button data-act="qual" data-a="${q[0]}" class="${S.set.q === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div>
-      <div class="opt">👀 Vista</div><div class="seg">${[['2d', '2D'], ['iso', '2.5D'], ['3d', '3D']].map(q => `<button data-act="view" data-a="${q[0]}" class="${S.set.view === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div>
+      <div class="opt">👀 Vista</div><div class="seg">${[['3d', '3D'], ['iso', 'ISO 2.5D'], ['2d', 'Plano 2D']].map(q => `<button data-act="view" data-a="${q[0]}" class="${S.set.view === q[0] ? 'on' : ''}">${q[1]}</button>`).join('')}</div>
       <h4>🎶 Estilo musical</h4><div class="grid">${S.inv.music.map(m => `<button class="card ${S.eq.music === m ? 'on' : ''}" data-act="music" data-a="${m}"><span class="em">🎵</span>${MUSIC[m].n}</button>`).join('')}</div>
       <h4>✏️ Nombre del parque</h4><input type="text" id="pname" maxlength="28" value="${esc(S.name)}"><button class="btn alt wide" data-act="rename">Guardar nombre</button>
       <button class="btn no wide" style="margin-top:20px" data-act="reset">🗑️ Borrar partida</button>`;
     return `<div class="free">💚 Pikiverso es free-to-play de verdad: NO hay micropagos, ni anuncios, ni compras con dinero real. Todo —Pikitinis, Brillitos, huevos, el Pase Dorado y cada cosmético— se consigue jugando.</div>
       <div class="note"><b>Cómo jugar:</b> construye hábitats, toca las monedas 🪙 para recoger, sube niveles (hitos ×2), contrata cuidadores, abre puestos, decora para ganar encanto, cumple misiones de los vecinos, atrapa mariposas doradas 🦋 (×7 de ingresos), abre huevos para completar el Pikidex y haz la Gran Migración para crecer más rápido.</div>
-      <div class="note">📱 Hecho para cualquier celular: sin descargas pesadas, gráficos y sonidos generados al vuelo. Usa «Calidad: Ligera» si tu equipo es antiguo.</div>`;
+      <div class="note">📱 3D real hecho para cualquier celular: modelos low-poly generados al vuelo, sin imágenes ni audios que descargar. Usa «Calidad: Ligera» si tu equipo es antiguo.</div>`;
   },
   // ---------- diálogos ----------
   modal(h) { $('mbox').innerHTML = h; $('modal').classList.remove('hidden'); },
   closeModal() { $('modal').classList.add('hidden'); },
+  nest() {
+    const own = ownedSpecies(), N2 = S.nest, A = this.bA, Bk = this.bB;
+    let h = `<div class="note">🐭 Dr. Ratón: cruza dos especies que tengas construidas. Puede nacer un <b>híbrido nuevo</b> (+2% de ingresos para siempre) o una variante rara de los padres. ¡Los huevos se incuban aunque cierres el juego!</div>`;
+    h += `<h4>🪺 Nidos (${N2.eggs.length}/${N2.slots})</h4>`;
+    N2.eggs.forEach((e, i) => { const tot = e.end - e.st, left = Math.max(0, e.end - now()), done = left <= 0; h += `<div class="row"><div class="em" style="${done ? '' : 'animation:eggw .4s infinite alternate'}">🥚</div><div class="mid"><div class="t">${SPECIES[e.a].e} × ${SPECIES[e.b].e} → ${S.hyb[hybKey(e.a, e.b)] ? esc(hybName(hybKey(e.a, e.b))) : '¿? misterio'}</div><div class="s">${done ? '¡Listo para eclosionar!' : 'Faltan ' + fmtTime(left / 1000)}</div><div class="prog"><i style="width:${(1 - left / tot) * 100}%"></i></div></div>${done ? `<button class="btn gold" data-act="bhatch" data-a="${i}">¡Abrir!</button>` : `<button class="btn ${S.brillos >= speedCost(e) ? 'alt' : 'no'}" data-act="speed" data-a="${i}">Acelerar<small>✨ ${speedCost(e)}</small></button>`}</div>`; });
+    for (let i = N2.eggs.length; i < N2.slots; i++) h += `<div class="row lock"><div class="em">🪺</div><div class="mid"><div class="t">Nido libre</div><div class="s">Elige dos padres abajo</div></div></div>`;
+    if (N2.slots < 4) h += `<button class="btn ${S.brillos >= nestSlotCost() ? 'alt' : 'no'} wide" data-act="nestSlot">➕ Nido extra<small>✨ ${nestSlotCost()}</small></button>`;
+    h += `<h4>💞 Elige los padres ${A ? SPECIES[A].e : '❔'} + ${Bk ? SPECIES[Bk].e : '❔'}</h4>`;
+    if (own.length < 2) h += '<div class="note">Necesitas al menos 2 hábitats construidos.</div>';
+    if (A && Bk) { const k = hybKey(A, Bk), known = S.hyb[k]; h += `<div class="mis ok"><div class="t">${hybEmoji(k)} ${known ? esc(hybName(k)) + ' (ya descubierto, incuba más rápido)' : '¿Qué saldrá? Híbrido secreto'}</div><div class="s">⏱️ ${fmtTime(breedTime(A, Bk))} · 65% de híbrido si es nuevo</div></div>` + this.costBtn(breedCost(A, Bk), 'breed', '', '💞 ¡Criar!', 'gold wide'); }
+    h += `<div class="grid">${own.map(k => `<button class="card ${k === A || k === Bk ? 'on' : ''}" data-act="bsel" data-a="${k}"><span class="em">${SPECIES[k].e}</span>${SPECIES[k].n}</button>`).join('')}</div>`;
+    h += `<div class="note">🧬 Híbridos descubiertos: ${hybCount()} · míralos en el Pikidex › 🧬 y paseando por el parque.</div>`;
+    return h;
+  },
+  breedShow(i) {
+    const r = hatchBreed(i); if (!r) return; this.render();
+    this.modal(`<h2>¡Eclosión!</h2><div style="padding:24px"><span class="egg">🥚</span></div>`); AU.crack(); setTimeout(() => AU.crack(), 400);
+    setTimeout(() => {
+      if (r.hyb) { AU.fanfare(); R.confetti(); this.modal(`<h2>${r.isNew ? '🧬 ¡Nuevo híbrido!' : 'Híbrido repetido'}</h2><div class="rays" style="padding:26px"><span class="reveal" style="font-size:80px">${hybEmoji(r.hyb)}</span></div><h2>${esc(hybName(r.hyb))}</h2><p>${r.isNew ? '+2% de ingresos para siempre. ¡Pasea por la plaza!' : '+5 ✨ Brillitos'}</p><button class="btn wide" data-act="closeModal">¡Genial!</button>`); }
+      else { const sp = SPECIES[r.sk], V = VARIANTS[r.v]; AU.sparkle(); this.modal(`<h2>${r.isNew ? '¡Nueva variante!' : 'Bebé repetido'}</h2><div class="rays" style="padding:26px"><span class="reveal ${r.v !== 'n' ? 'glow-' + r.v : ''}">${sp.e}</span></div><h2>${sp.n}</h2><p><b>${V.n}</b>${r.isNew ? '' : ' · +' + V.dup + ' ✨'}</p><button class="btn wide" data-act="closeModal">¡Genial!</button>`); }
+    }, 1200);
+  },
+  wrot:0,
+  wheel() {
+    const seg = 360 / WHEEL.length, grad = WHEEL.map((w, i) => `${w.c} ${i * seg}deg ${(i + 1) * seg}deg`).join(','), lab = w => w.t === 'piki' ? '🪙' : w.t === 'brillos' ? '✨' + w.n : w.t === 'treat' ? '🍪' : w.t === 'egg' ? '🥚' : '⚡';
+    this.modal(`<h2>🎡 Ruleta de la suerte</h2><div class="wwrap"><div class="wheel" id="wh" style="background:conic-gradient(${grad});transform:rotate(${this.wrot}deg)">${WHEEL.map((w, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg)"><b>${lab(w)}</b></span>`).join('')}</div><div class="wpin">▼</div><div class="whub">🐾</div></div>
+      <p>${spinReady() ? '¡Tienes un giro GRATIS!' : 'Próximo giro gratis en ' + fmtTime((S.spin - now()) / 1000)}</p>
+      ${spinReady() ? '<button class="btn gold wide" data-act="spin" data-a="0">🎡 ¡Girar gratis!</button>' : `<button class="btn ${S.brillos >= 10 ? 'alt' : 'no'} wide" data-act="spin" data-a="1">Girar otra vez<small>✨ 10</small></button>`}
+      <button class="btn no wide" data-act="closeModal">Cerrar</button>`);
+  },
+  spin(paid) {
+    if (this.spinning) return; const i = spinWheel(paid); if (i < 0) return; this.spinning = 1; AU.whoosh();
+    const seg = 360 / WHEEL.length, target = 360 - (i * seg + seg / 2); this.wrot = this.wrot - (this.wrot % 360) + 360 * 5 + target;
+    const el = $('wh'); el.style.transition = 'transform 3.2s cubic-bezier(.15,.8,.2,1)'; el.style.transform = `rotate(${this.wrot}deg)`;
+    let k = 0; const tick = setInterval(() => { AU.click(); if (++k > 18) clearInterval(tick); }, 150);
+    setTimeout(() => { this.spinning = 0; grantWheel(i); const w = WHEEL[i]; const t = w.t === 'piki' ? fmt(Math.max(100, RATES.total * w.n)) + ' Pikitinis' : w.t === 'treat' ? w.n + ' galletas 🍪' : rwLabel(w)[1]; AU.fanfare(); R.confetti(); this.toast({ t:'🎡 ¡Ganaste ' + t + '!', c:'gold' }); this.wheel(); }, 3300);
+  },
+  calendar(res) {
+    const n = (S.login.n - 1) % 7;
+    this.modal(`<h2>📅 Premio diario</h2><p>¡Entra cada día para mejores premios! Día ${S.login.n}</p><div class="cal">${LOGIN.map((rw, i) => { const [e, t] = rwText(rw); return `<div class="cday ${i < n ? 'got' : i === n ? 'now' : ''}"><small>Día ${i + 1}</small><span>${e}</span>${esc(t)}</div>`; }).join('')}</div>${res ? `<p><b>¡Hoy recibes: ${esc(rwText(res.rw).join(' '))}!</b></p>` : ''}<button class="btn gold wide" data-act="closeModal">¡Gracias!</button>`);
+    if (res) { AU.fanfare(); R.confetti(); }
+  },
   npcState(id) { const ms = S.mis.list.filter(m => m.npc === id); if (ms.some(isDone)) return '✅'; if (ms.some(m => m.story)) return '❗'; return null; },
   npc(id) {
     const N = NPCS[id], ms = S.mis.list.filter(m => m.npc === id), story = ms.find(m => m.story);
@@ -262,7 +325,7 @@ const UI = {
   },
   // ---------- decoración ----------
   decoMode(id) {
-    R.deco = { id }; this.close(); const d = DECO[id], bar = $('decobar'); bar.classList.remove('hidden');
+    R.deco = { id }; R.setDeco(true); this.close(); const d = DECO[id], bar = $('decobar'); bar.classList.remove('hidden');
     const price = S.inv.deco[id] > 0 ? `Inventario ×${S.inv.deco[id]}` : d.p ? '🪙 ' + fmt(decoCost(id)) : 'Agotado';
     bar.innerHTML = `<span class="big">${d.e}</span><div class="grow">${d.n} · ${price}<br><small>Toca el pasto para colocar · toca una decoración para guardarla</small></div><button class="btn sm alt" data-act="go" data-a="shop|deco">Cambiar</button><button class="btn sm" data-act="decoEnd">Listo</button>`;
   },
@@ -294,7 +357,18 @@ const ACT = {
   buyUpg:a => { buyUpgrade(a); UI.render(); },
   buyUtil:a => { buyUtil(a); UI.render(); },
   decoPick:a => { const d = DECO[a]; if (d.lv && S.lvl < d.lv && !(S.inv.deco[a] > 0)) { UI.toast({ t:`Se desbloquea en nivel ${d.lv}`, c:'bad' }); return; } AU.click(); UI.decoMode(a); },
-  decoEnd:() => { R.deco = null; $('decobar').classList.add('hidden'); AU.click(); },
+  decoEnd:() => { R.deco = null; R.setDeco(false); $('decobar').classList.add('hidden'); AU.click(); },
+  treats:a => { buyTreats(+a); UI.render(); },
+  feed:a => { feedPet(a); UI.render(); },
+  petPick:a => { buyPet(a); UI.render(); },
+  bsel:a => { if (!UI.bA || (UI.bA && UI.bB)) { UI.bA = a; UI.bB = null; } else if (a !== UI.bA) UI.bB = a; AU.click(); UI.render(); },
+  breed:() => { if (UI.bA && UI.bB && startBreed(UI.bA, UI.bB)) { UI.bA = UI.bB = null; R.confetti(); } UI.render(); },
+  speed:a => { speedBreed(+a); UI.render(); },
+  bhatch:a => UI.breedShow(+a),
+  nestSlot:() => { buyNestSlot(); UI.render(); },
+  wheel:() => UI.wheel(),
+  spin:a => UI.spin(+a),
+  loginShow:() => UI.calendar(),
   theme:a => { S.worlds[S.cur].theme = a; AU.pop(); UI.render(); },
   travel:a => { travel(a); UI.close(); },
   unlockWorld:a => { unlockWorld(a); UI.close(); },
@@ -306,7 +380,7 @@ const ACT = {
   passClaim:a => { const [t, g] = a.split('|'); claimPass(+t, +g); UI.render(); },
   passAll:() => { claimAllPass(); UI.render(); },
   claim:a => { claimMission(+a); if (UI.panel) UI.render(); if (!$('modal').classList.contains('hidden')) UI.closeModal(); R.confetti(); },
-  go:a => { const [p, t] = a.split('|'); UI.closeModal(); R.deco = null; $('decobar').classList.add('hidden'); UI.open(p, t); },
+  go:a => { const [p, t] = a.split('|'); UI.closeModal(); R.deco = null; R.setDeco(false); $('decobar').classList.add('hidden'); UI.open(p, t); },
   closeModal:() => UI.closeModal(),
   title:a => { S.eq.title = a; UI.render(); },
   tog:a => { S.set[a] = S.set[a] ? 0 : 1; AU.init(); AU.apply(); if (a === 'mus' && S.set.mus) AU.music(S.cur); UI.render(); },

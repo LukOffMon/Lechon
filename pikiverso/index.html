@@ -25,11 +25,17 @@
     <div id="boosts"></div>
   </div>
   <div id="side">
-    <button id="vbtn" title="Cambiar vista">2.5D</button>
+    <button id="vbtn" title="Cambiar vista">3D</button>
     <button id="zin" title="Acercar">＋</button>
     <button id="zout" title="Alejar">－</button>
     <button id="rotl" title="Girar">⟲</button>
     <button id="rotr" title="Girar">⟳</button>
+  </div>
+  <div id="lside">
+    <button id="bwheel" title="Ruleta">🎡<i class="badge hidden" id="b-wheel">!</i></button>
+    <button id="bnest" title="Criadero">🥚<i class="badge hidden" id="b-nest"></i></button>
+    <button id="bpet" title="Mascotas">🐾</button>
+    <button id="bcal" title="Premio diario">📅</button>
   </div>
   <div id="decobar" class="hidden"></div>
   <nav id="nav">
@@ -51,7 +57,9 @@
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
-<script src="js/render.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="js/models.js"></script>
+<script src="js/render3d.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

@@ -5,9 +5,10 @@ const Main = {
   boot() {
     R.init($('cv'));
     // estado temporal para dibujar el fondo del título
-    setState(newState('selva', 'demo')); S.set.view = '3d'; S.set.zoom = .85;
-    S.worlds.selva.hab.forEach((h, i) => { if (i < 5) h.l = 30; }); S.worlds.selva.st = [5, 5, 5, 0, 0, 0];
-    ['3,5', '4,7', '10,5', '2,6', '7,8', '11,8', '5,5', '3,8'].forEach((k, i) => S.worlds.selva.deco[k] = ['arbol', 'tulipan', 'fuente', 'girasol', 'farol', 'palma', 'hongo', 'rosa'][i]);
+    setState(newState('selva', 'demo')); S.set.view = '3d'; S.set.zoom = 1.1;
+    S.worlds.selva.hab.forEach((h, i) => { h.l = [120, 60, 30, 26, 12, 0, 0, 0][i]; h.k = i < 2 ? 1 : 0; }); S.worlds.selva.hab[1].h = '👑'; S.worlds.selva.hab[0].v = 'g'; S.worlds.selva.st = [55, 30, 26, 12, 0, 0];
+    ['4,7', '6,8', '12,6', '3,11', '7,11', '16,11', '12,12', '5,6', '11,8', '17,9'].forEach((k, i) => S.worlds.selva.deco[k] = ['arbol', 'tulipan', 'fuente', 'girasol', 'farol', 'palma', 'noria', 'hongo', 'carrusel', 'casaarbol'][i]);
+    S.hyb = { h_leon_mono:1, h_rana_tigre:1 }; S.pets = { perrito:3 }; S.pet = 'perrito';
     S.mis.story = 99; recalc(); R.resetWorld(); this.demo = true;
     UI.init(); this.title();
     requestAnimationFrame(t => this.loop(t));
@@ -47,13 +48,14 @@ const Main = {
       <div class="f2p">Los otros 5 mundos se desbloquean jugando 🌍</div>`;
     document.querySelectorAll('.wcard').forEach(b => b.onclick = () => { this.pick = b.dataset.w; document.querySelectorAll('.wcard').forEach(c => c.classList.toggle('on', c === b)); AU.voice(SPECIES[WK[this.pick].sp[0][0]]); S.cur = this.pick; S.worlds[this.pick] = S.worlds[this.pick] || JSON.parse(JSON.stringify(S.worlds.selva)); S.unlocked = [this.pick]; recalc(); R.resetWorld(); });
     $('tBack').onclick = () => this.title();
-    $('tGo').onclick = () => { const n = $('tName').value.trim() || 'Parque Pikitini'; const s = newState(this.pick, n); s.set.view = 'iso'; this.start(s, true); };
+    $('tGo').onclick = () => { const n = $('tName').value.trim() || 'Parque Pikitini'; const s = newState(this.pick, n); s.set.view = '3d'; this.start(s, true); };
   },
   start(state, fresh) {
     this.demo = false; setState(state); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
-    R.cam = { x:7, y:7.2 }; R.resetWorld(); R.resize(); UI.syncSide(); AU.init(); AU.apply(); AU.music(S.cur); UI.hud();
+    R.cam = { x:10, y:10 }; R.resetWorld(); R.resize(); UI.syncSide(); AU.init(); AU.apply(); AU.music(S.cur); UI.hud();
+    const lg = loginCheck();
     if (fresh) { save(); setTimeout(() => UI.npc('lulu'), 500); }
-    else this.catchUp();
+    else { this.catchUp(); if (lg) setTimeout(() => UI.calendar(lg), $('modal').classList.contains('hidden') ? 400 : 4000); }
   },
 };
 Main.boot();
