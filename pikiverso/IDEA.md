@@ -1,0 +1,100 @@
+# 🐾 Pikiverso Tycoon — Idea maestra
+
+> **Un tycoon de animales para jugar en la web, ligero, con 6 mundos y mucha personalidad.**
+> **100% free-to-play de verdad: sin micropagos, sin anuncios y sin compras con dinero real. Todo se gana jugando.**
+
+## 1. Concepto en una frase
+Eres el director de un parque de animales que se extiende por el **Pikiverso**: seis mundos mágicos (selva, polo, sabana, arrecife, bosque de algodón y volcán). Construyes hábitats, atraes visitantes, ganas **Pikitinis** (la moneda del juego), haces amigos entre los vecinos NPC y coleccionas variantes raras de 48 especies.
+
+## 2. Lo que tomamos de los 15 tycoons más exitosos
+De cada juego tomamos **mecánicas** (no personajes, arte ni nombres) y las mezclamos en un diseño propio.
+
+| # | Referencia | Qué aporta a Pikiverso |
+|---|---|---|
+| 1 | RollerCoaster Tycoon | Visitantes que caminan por los senderos y reaccionan al parque |
+| 2 | Zoo Tycoon | Hábitats por especie como núcleo del juego |
+| 3 | Planet Zoo | Personalizar hábitats (accesorios, variantes visibles) |
+| 4 | Planet Coaster | Decoración libre en una cuadrícula y temas visuales del parque |
+| 5 | AdVenture Capitalist | Niveles exponenciales, hitos que duplican la producción y compra ×1/×10/×100/MÁX |
+| 6 | Cookie Clicker | Evento dorado (🦋 mariposa → frenesí ×7), logros que suben los ingresos |
+| 7 | Idle Miner Tycoon | Tanques que se llenan y hay que recoger; cuidadores que automatizan; varios "mundos" |
+| 8 | Egg, Inc. | Prestigio (Gran Migración → Semillas Doradas) e investigación permanente |
+| 9 | Hay Day | Pedidos de vecinos con personalidad, vida acogedora |
+| 10 | Fallout Shelter | Personajes en pantalla, eventos aleatorios |
+| 11 | SimCity BuildIt | Desbloqueos por nivel de jugador, ritmo de progresión |
+| 12 | Two Point Hospital | Humor, NPCs carismáticos con frases propias |
+| 13 | Game Dev Tycoon | Sensación de crecer de algo pequeño a un imperio |
+| 14 | Jurassic World Evolution | Colección de especies por islas/mundos con rarezas |
+| 15 | Transport Tycoon | Varios centros de producción trabajando a la vez (todos los mundos producen en paralelo) |
+
+Extra: el modelo de **pase de temporada** de los juegos modernos, pero **totalmente gratis**.
+
+## 3. Bucle principal
+1. **Construir** un hábitat (2×2) → aparecen animales que pasean, saltan y hacen sonidos.
+2. Los hábitats **llenan un tanque** de Pikitinis → tocar para recoger (o contratar un **cuidador 👷** que recoge solo, también sin conexión).
+3. **Subir niveles** → cada hito (10, 25, 50, 100, 150…) **duplica** la producción.
+4. Abrir **puestos de comida** (6 por mundo) que venden solos según los visitantes.
+5. **Decorar** con 20 objetos + especiales → el **Encanto** multiplica todo el mundo y atrae visitantes.
+6. **Misiones** de los vecinos, **diarias** con racha, **historia** guiada.
+7. **Desbloquear mundos** → los 6 producen a la vez.
+8. **Gran Migración** (prestigio): reinicias la partida y ganas **Semillas Doradas** (+2% para siempre cada una).
+
+## 4. Mundos (se elige el inicial)
+| Mundo | Clima | Especies (8 cada uno) |
+|---|---|---|
+| 🌴 Selva Esmeralda | lluvia | rana, loro, mono, perezoso, boa, tigre, gorila, jaguar |
+| ❄️ Polo Glaseado | nieve | pingüino, foca, liebre, cisne, reno, lobo, mamut, ballena |
+| 🦁 Sabana Dorada | polvo dorado | jabalí, cebra, flamenco, jirafa, hipo, rino, león, elefante |
+| 🐠 Arrecife Burbuja | burbujas | gamba, pez payaso, cangrejo, pez globo, pulpo, tortuga, delfín, tiburón |
+| 🍭 Bosque Algodón | pétalos | oruga, mariposa, erizo, ardilla, zorrillo, oso, panda, unicornio |
+| 🌋 Cumbre Volcán | brasas | lagarto, cabra, águila, llama, cocodrilo, camello, T-rex, dragón |
+
+Cada mundo tiene su paleta, su música procedural (escala y tempo propios), su clima animado y sus puestos temáticos.
+
+## 5. Monedas (todas se ganan jugando)
+- **🪙 Pikitinis**: moneda principal. Hábitats, puestos, mejoras, decoración, mundos.
+- **✨ Brillitos**: moneda cosmética. Se gana con misiones, logros, niveles, pase, huevos repetidos. **Nunca** se vende.
+- **🌱 Semillas Doradas**: prestigio. Multiplicador permanente.
+
+## 6. Tiendas
+- **Tienda del parque** (Pikitinis): hábitats, puestos, ~440 mejoras de producción, investigación permanente (tanques, caricias, siesta larga, carteles, suerte), decoración y mundos.
+- **Bazar de Don Pepe 🦝** (Brillitos, separado): ofertas que rotan cada día (sombreros, decoraciones especiales, temas, estilos musicales), huevos y turbos.
+
+## 7. Pase Salvaje (gratis)
+- Temporadas de 28 días con nombre y recompensas exclusivas (sombrero, decoración, tema, música, título).
+- 100 niveles × 2 carriles: **Gratis** y **Dorado**. El Dorado se desbloquea **completando 10 misiones** en la temporada. Cero dinero real.
+
+## 8. Colección — Pikidex
+48 especies × 4 variantes (Normal, Brillante, Dorada, Arcoíris = 0,5%) = **192 entradas**. Cada variante da un bonus permanente a su especie y se puede mostrar en el hábitat con aura animada.
+
+## 9. NPCs
+Profesora Lulú 🦉 (historia), Capitán Castor 🦫 (construcción), Chef Koala 🐨 (puestos), Mimí 🐱 (decoración), Don Pepe 🦝 (bazar), Dr. Ratón 🐭 (huevos/caricias), Zorro Turbo 🦊 (eventos), Abuela Tortu 🐢 (mundos/migración). Pasean por el parque, hablan con globos y dan misiones.
+
+## 10. Vistas 2D · 2.5D · 3D
+Un solo motor: el mismo mundo se proyecta en **cenital 2D**, **isométrico 2.5D** o **perspectiva 3D giratoria** (botones ⟲ ⟳ o dos dedos). Zoom con pellizco/rueda, arrastrar para mover.
+
+## 11. Diversión visual y sonora
+Animales que saltan con squash & stretch, corazones al acariciar, monedas que vuelan al marcador, confeti en los hitos, ciclo día/noche con farolitos que brillan, clima por mundo, nubes, burbujas de pensamiento de los visitantes, visitantes VIP 👑, mariposa dorada, huevos que se agitan y revelan con rayos.
+Sonido 100% sintetizado: monedas, compras, fanfarrias, voces distintas por especie (trinos, rugidos, barritos, burbujas…) y música procedural por mundo con 5 estilos.
+
+## 12. Contenido para 300+ horas
+- 6 mundos × (8 hábitats + 6 puestos) con niveles sin tope e hitos infinitos.
+- ~440 mejoras + 5 ramas de investigación (~200 niveles).
+- Historia de 17 capítulos + misiones de vecinos **infinitas** escaladas + 3 diarias con racha.
+- ~100 logros en 14 familias (incluye "juega 300 horas").
+- 192 entradas de Pikidex con rareza 0,5%.
+- Pase de 100 niveles que se renueva cada 28 días.
+- Prestigio con raíz cuadrada: cada migración es más rápida y llega más lejos.
+
+## 13. Ligero para cualquier celular
+- Sin frameworks ni imágenes ni audio: **~140 KB** de código (≈35 KB comprimido).
+- Emojis rasterizados una vez y cacheados; límite de visitantes/partículas según calidad; DPR adaptativo; pausa en segundo plano.
+- Calidad Auto / Ligera / Alta.
+
+## 14. Guardado y copia de seguridad
+- Autoguardado local cada 10 s y al salir.
+- **Exportar** a archivo `.json` o a **código** para copiar; **importar** desde archivo o pegando el código (con firma para detectar archivos dañados).
+- Ganancias sin conexión (cuidadores y puestos) con límite ampliable.
+
+## 15. Por qué puede triunfar
+Mezcla la satisfacción numérica de los idle (números que explotan, hitos ×2) con el encanto de un parque vivo lleno de animales, coleccionismo con rarezas, un pase gratis que da motivo para volver cada día y la promesa honesta de **cero micropagos** — algo que los jugadores agradecen y recomiendan.
