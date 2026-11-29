@@ -32,7 +32,7 @@ const ROOMS = {
   enfermeria:{ n:'Enfermería', e:'🧃', res:'tonico', stat:'ing', base:1, cyc:120, cap:2, cost:350, pop:14, col:'#e57373', d:'Fabrica Tónicos que curan.' },
   destileria:{ n:'Destilería', e:'🧪', res:'elixir', stat:'ing', base:1, cyc:150, cap:2, cost:400, pop:16, col:'#9575cd', d:'Fabrica Elixir que elimina plagas y protege a los exploradores.' },
   vigia:{ n:'Torre vigía', e:'🛡️', stat:'vis', cap:2, cost:500, pop:18, col:'#90a4ae', d:'Sus guardias refuerzan la Puerta y avisan antes de las incursiones.' },
-  faro:{ n:'Faro de luciérnagas', e:'🏮', stat:'ani', cyc:420, cap:2, cost:700, pop:20, col:'#ffb300', d:'Atrae Brotes errantes al clan.' },
+  faro:{ n:'Faro de luciérnagas', e:'🏮', stat:'ani', cyc:3000, cap:2, cost:700, pop:20, col:'#ffb300', d:'Atrae Brotes errantes al clan.' },
   taller:{ n:'Taller de herramientas', e:'🔨', stat:'mus', cap:2, cost:900, pop:22, col:'#8d6e63', d:'Fabrica herramientas de combate con Fragmentos.' },
   rocodromo:{ n:'Rocódromo', e:'🧗', train:'mus', stat:'mus', cap:2, cost:1200, pop:24, col:'#ef5350', d:'Entrena Músculo.' },
   mirador:{ n:'Mirador', e:'🔭', train:'vis', stat:'vis', cap:2, cost:1200, pop:26, col:'#42a5f5', d:'Entrena Vista.' },

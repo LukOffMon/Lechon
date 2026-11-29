@@ -21,8 +21,10 @@ const UI = {
   // ---------- HUD ----------
   hud() {
     const c = caps();
-    ['luz', 'miel', 'savia'].forEach(k => { const g = $('g-' + k), v = S.res[k], p = v / c[k]; const h = `<div class="lab"><span>${RES[k].e} ${Math.floor(v)}</span><span style="opacity:.7">/${c[k]}</span></div><div class="bar"><i style="width:${p * 100}%;background:${RES[k].c}"></i></div>`; if (g.innerHTML !== h) g.innerHTML = h; g.classList.toggle('low', p < .12); });
+    const nr = netRates();
+    ['luz', 'miel', 'savia'].forEach(k => { const g = $('g-' + k), v = S.res[k], p = v / c[k], n = nr[k].p - nr[k].c; const h = `<div class="lab"><span>${RES[k].e} ${Math.floor(v)}</span><span style="color:${n >= 0 ? '#a5d6a7' : '#ff8a80'}">${n >= 0 ? '+' : ''}${n.toFixed(1)}/min</span></div><div class="bar"><i style="width:${p * 100}%;background:${RES[k].c}"></i></div>`; if (g.innerHTML !== h) g.innerHTML = h; g.classList.toggle('low', p < .12); });
     $('amber').textContent = fmt(S.amber); $('popc').textContent = pop() + '/' + popCap(); const hp = Math.round(clanHap()); $('hapc').textContent = hp + '%'; $('hapc').previousElementSibling.textContent = hp >= 75 ? '😄' : hp >= 50 ? '🙂' : '😟';
+    ['luz', 'miel', 'savia'].forEach(k => $('g-' + k).onclick = () => this.balance());
     if ($('clanname').textContent !== S.clan.name) { $('clanname').textContent = S.clan.name; this.drawEmb($('embmini'), S.clan.emb); }
     badge('bd-obj', S.obj.ready); badge('bd-bel', S.bellotas); badge('bd-exp', S.brotes.filter(b => b.exp && b.exp.ret && now() >= b.exp.ret - 1000).length);
     badge('bd-q', S.quests.filter(q => now() >= q.end).length); badge('bd-clan', S.brotes.filter(b => !b.kid && home(b) && !b.room).length);
@@ -61,7 +63,7 @@ const UI = {
     let info = D.d;
     if (D.res) info = rm.ready ? `¡Listo! ${cycleAmount(rm)} ${RES[D.res].e} para recoger` : ws.length ? `Produce ${cycleAmount(rm)} ${RES[D.res].e} cada ${fmtT(cycleTime(rm))} · ${powerOn() || rm.t === 'generador' ? Math.round(rm.prog * 100) + '%' : 'sin luz'}` : `Necesita Brotes con ${STATS[D.stat].e} ${STATS[D.stat].n}`;
     if (D.train) info = `Entrena ${STATS[D.train].e} ${STATS[D.train].n} (máx. 10)`;
-    if (rm.t === 'nido') info = `Población +${rm.w * (6 + 2 * (rm.lv - 1))}. ${ws.length >= 2 ? 'Semilla: ' + Math.round(rm.prog * 100) + '%' : 'Pon 2 Brotes felices para plantar una semilla'}`;
+    if (rm.t === 'nido') { const ready = ws.filter(b => b.hap >= 55 && now() >= (b.seedCd || 0)).length, rest = ws.filter(b => now() < (b.seedCd || 0)); info = `Población +${rm.w * (6 + 2 * (rm.lv - 1))}. ` + (pop() >= popCap() ? 'Clan lleno: construye más Nidos.' : kidsGrowing() >= kidCap() ? `Ya crecen ${kidsGrowing()} brotecitos (máx. ${kidCap()}).` : ready >= 2 ? 'Semilla: ' + Math.round(rm.prog * 100) + '%' : rest.length ? `${rest[0].n.split(' ')[0]} descansa ${fmtT(((rest[0].seedCd) - now()) / 1000)} tras plantar.` : 'Pon 2 Brotes felices (55%+) para plantar una semilla.'); }
     if (rm.t === 'faro') info = pop() >= popCap() ? 'Sin espacio: construye más Nidos' : `Próximo visitante: ${Math.round(rm.prog * 100)}%`;
     if (rm.t === 'puerta') info = `Resistencia ${150 * rm.lv}. Hasta 4 guardias defienden aquí.`;
     if (rm.inc) info = `🚨 ${FOES[rm.inc.foes[0].k].n}: ${rm.inc.foes.length} · ${ws.filter(b => !b.ko).length ? '¡tus Brotes luchan!' : 'nadie lucha: ¡se extiende!'}`;
@@ -173,9 +175,13 @@ const UI = {
   modal(h) { $('mbox').innerHTML = h; $('modal').classList.remove('hidden'); },
   later(fn) { if ($('modal').classList.contains('hidden')) fn(); else this.q.push(fn); },
   closeModal() { $('modal').classList.add('hidden'); const n = this.q.shift(); if (n) setTimeout(n, 250); },
+  balance() {
+    const nr = netRates(), A = adults().filter(home).length;
+    this.modal(`<h2>⚖️ Balance del clan</h2><p style="font-size:12.5px">Producción esperada con la gente actual frente a lo que consume el clan, por minuto. Sin conexión el clan consume la mitad y los recursos nunca bajan de 10.</p>` + ['luz', 'miel', 'savia'].map(k => { const n = nr[k].p - nr[k].c; return `<div class="row" style="text-align:left"><div class="em">${RES[k].e}</div><div class="mid"><div class="t">${RES[k].n}</div><div class="s">+${nr[k].p.toFixed(1)} producción · −${nr[k].c.toFixed(1)} consumo${k === 'luz' ? ' (salas encendidas)' : ` (${A} Brotes)`}</div></div><b style="color:${n >= 0 ? '#2e7d32' : '#c62828'}">${n >= 0 ? '+' : ''}${n.toFixed(1)}</b></div>`; }).join('') + `<div class="note" style="text-align:left">💡 Si un balance es negativo, pon más Brotes con el talento adecuado en esa sala, mejórala o constrúyela más ancha.<br>🛡️ Protección de principiante: no hay incursiones hasta tener 15 Brotes y 30 minutos de juego. Su tamaño depende de la fuerza de tus defensores.</div><button class="btn wide" data-act="closeModal">Entendido</button>`);
+  },
   objectives() {
     const list = S.obj.act.map(objById).filter(Boolean);
-    this.modal(`<h2>🎯 Objetivos del clan</h2><p style="font-size:12px">${Object.keys(S.obj.done).length}/${OBJ.length} cumplidos · cada uno da ámbar, experiencia de clan y a veces una 🌰 bellota.</p>` + list.map(o => { const p = objProg(o), ok = p >= o.n; return `<div class="row ${ok ? 'done' : ''}" style="text-align:left"><div class="em">${ok ? '✅' : '🎯'}</div><div class="mid"><div class="t">${esc(o.t)}</div><div class="s">🟠 ${o.rw}${o.d >= 4 ? ' · 🌰 posible' : ''}</div><div class="prog"><i style="width:${p / o.n * 100}%"></i></div></div>${ok ? `<button class="btn gold sm" data-act="claimObj" data-a="${o.id}">Cobrar</button>` : `<b style="font-size:12px">${fmt(p)}/${fmt(o.n)}</b>`}</div>`; }).join('') + '<button class="btn no wide" data-act="closeModal">Cerrar</button>');
+    this.modal(`<h2>🎯 Objetivos del clan</h2><p style="font-size:12px">${Object.keys(S.obj.done).length}/${OBJ.length} cumplidos · cada uno da ámbar, experiencia de clan y a veces una 🌰 bellota.</p>` + list.map(o => { const p = objProg(o), ok = p >= o.n; return `<div class="row ${ok ? 'done' : ''}" style="text-align:left"><div class="em">${ok ? '✅' : '🎯'}</div><div class="mid"><div class="t">${esc(o.t)}</div><div class="s">🟠 ${o.rw}${o.d >= 4 ? ' · 🌰 posible' : ''}</div><div class="prog"><i style="width:${p / o.n * 100}%"></i></div></div>${ok ? `<button class="btn gold sm" data-act="claimObj" data-a="${o.id}">Cobrar</button>` : `<div style="text-align:right"><b style="font-size:12px">${fmt(p)}/${fmt(o.n)}</b>${canSkip() ? `<br><button class="btn no sm" style="margin-top:4px" data-act="skipObj" data-a="${o.id}">🔄</button>` : ''}</div>`}</div>`; }).join('') + `<p style="font-size:11.5px">🔄 Puedes cambiar un objetivo cada 4 h${canSkip() ? ' (disponible)' : ' · próximo cambio en ' + fmtT((S.obj.skipAt - now()) / 1000)}.</p><button class="btn no wide" data-act="closeModal">Cerrar</button>`);
   },
   bellota() {
     if (S.bellotas < 1) { this.modal('<h2>🌰 Bellotas sorpresa</h2><p>No tienes bellotas. Se ganan cumpliendo objetivos, subiendo el nivel del clan y en misiones difíciles. <b>Nunca se venden.</b></p><button class="btn wide" data-act="closeModal">Vale</button>'); return; }
@@ -225,6 +231,7 @@ const ACT = {
   qpick:a => { const [id, max] = a.split('|').map(Number); UI.qsel = UI.qsel || []; if (UI.qsel.includes(id)) UI.qsel = UI.qsel.filter(x => x !== id); else if (UI.qsel.length < max) UI.qsel.push(id); AU.click(); UI.render(); },
   questGo:a => { const q = startQuest(+a, UI.qsel || []); if (q) { UI.qsel = []; UI.qplace = null; UI.toast({ t:`🗺️ ¡El equipo parte hacia ${PLACES[+a].n}!`, c:'good' }); } else UI.toast({ t:'Elige el equipo', c:'bad' }); UI.render(); },
   questEnd:a => { const q = S.quests.find(x => x.id === +a); if (!q) return; const r = finishQuest(q); UI.modal(`<h2>${r.out.win ? '🏆 ¡Victoria!' : '💢 Retirada'}</h2><div style="font-size:60px">${r.P.e}</div><p>${r.P.n}<br>${r.team.map(b => esc(b.n.split(' ')[0])).join(', ')}</p><p>+${r.out.amber} 🟠 · +${r.out.frag} 🔩 ${r.out.items.map(i => '<br>🎁 ' + itemDef(i).n).join('')}${r.out.first ? '<br>✨ ¡Primera vez! Nuevo lugar desbloqueado' : ''}</p><button class="btn wide" data-act="closeModal">Seguir</button>`); if (r.out.win) AU.fanfare(); UI.render(); },
+  skipObj:a => { if (skipObj(a)) { UI.toast({ t:'🔄 Objetivo cambiado' }); UI.objectives(); } },
   claimObj:a => { const r = claimObj(a); if (r) { UI.toast({ t:`🎯 ${r.o.t}: +${r.o.rw} 🟠${r.bel ? ' +🌰' : ''}`, c:'gold' }); UI.objectives(); } },
   bellota:() => UI.bellota(),
   closeModal:() => UI.closeModal(),
