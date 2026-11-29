@@ -29,7 +29,7 @@ const R = {
     const deep = new T.Mesh(new T.BoxGeometry(COLS * CW + 40, 120, 2), new T.MeshLambertMaterial({ color:'#2a1a12' })); deep.position.set(COLS * CW / 2, -60 - (maxR + 1) * CH * 0 - 0, -CD - 1.2); this.world.add(deep);
     for (const rm of S.rooms) {
       const D = ROOMS[rm.t], wall = rm.t === 'raiz' ? '#a1887f' : MM.shade(D.col, 22), grp = MM.room(rm.t, rm.w, rm.lv, wall);
-      grp.position.set(rm.c * CW, -(rm.r + 1) * CH, 0); this.world.add(grp); this.rg[rm.id] = grp;
+      grp.position.set(rm.c * CW, -(rm.r + 1) * CH, 0); this.world.add(grp); this.rg[rm.id] = grp; grp.userData.base = grp.position.clone();
       if (layerOf(rm.r).glow) { const gl = new T.PointLight(layerOf(rm.r).glow, 0, 8); }
     }
     // emblema del clan sobre el hongo
@@ -75,6 +75,11 @@ const R = {
       e.m.position.set(e.x, B.y + (e.ph ? Math.abs(Math.sin(e.ph)) * .08 : work), e.z); e.m.rotation.y = e.f; e.m.scale.y = e.m.scale.x * (1 - (e.ph ? Math.sin(e.ph * 2) * .05 : 0));
     }
     for (const id in this.bm) if (!seen.has(+id)) { this.world.remove(this.bm[id].m); delete this.bm[id]; }
+    // números de daño en las peleas
+    this.dmgT -= dt; if (this.dmgT <= 0) { this.dmgT = .55; for (const rm of S.rooms) { const fs = this.foesIn(rm); if (!fs.length) continue; const ws = workers(rm).filter(b => !b.ko); if (!ws.length) continue; const d = Math.round(ws.reduce((a, b) => a + 3 + toolDmg(b) * 1.2 + statOf(b, 'mus') * .4, 0) * .55), p = this.foePos(rm, 0), sc = this.scr(p.x, p.y + .7, p.z); if (sc.ok) this.parts.push({ x:sc.x + rnd(-12, 12), y:sc.y, vx:rnd(-15, 15), vy:-70, life:.9, max:.9, txt:'-' + d, col:'#ff8a80', small:1 }); } }
+    // salas que aparecen o mejoran: rebote elástico; la puerta tiembla durante una incursión
+    for (const id in this.rg) { const g = this.rg[id], t0 = this.pops[id]; if (t0 !== undefined) { const k = (this.t - t0) / .7; if (k >= 1) { delete this.pops[id]; g.scale.set(1, 1, 1); } else { const e = 1 + Math.sin(k * Math.PI * 2.5) * (1 - k) * .18; g.scale.set(e, 2 - e, 1); } } }
+    if (S.raid && S.raid.door > 0) { const d = S.rooms.find(r => r.t === 'puerta'), g = d && this.rg[d.id]; if (g && g.userData.base) g.position.x = g.userData.base.x + Math.sin(this.t * 40) * .04; }
     // enemigos
     this.fm.forEach(m => this.world.remove(m)); this.fm = [];
     for (const rm of S.rooms) { const fs = this.foesIn(rm); fs.forEach((f, i) => { const m = MM.foe(f.k), p = this.foePos(rm, i); m.position.set(p.x, p.y + (m.userData.fly ? Math.sin(this.t * 4 + i) * .15 : Math.abs(Math.sin(this.t * 6 + i)) * .05), p.z); m.rotation.y = Math.PI; if (f.k === 'sombra') m.scale.setScalar(1.2); this.world.add(m); this.fm.push(m); }); }
@@ -102,11 +107,13 @@ const R = {
   },
   foesIn(rm) { const out = []; if (rm.inc) out.push(...rm.inc.foes); if (S.raid && S.raid.at === rm.id) out.push(...S.raid.foes); return out; },
   foePos(rm, i) { const B = this.roomBox(rm); return { x:rm.t === 'puerta' && S.raid && S.raid.door > 0 ? .9 + i * .35 : B.x1 - .3 - i * .5, y:B.y, z:-1 - (i % 3) * .5 }; },
-  puff(x, y, z) { const s = this.scr(x, y, z); if (s.ok) for (let i = 0; i < 5; i++) this.parts.push({ x:s.x, y:s.y, vx:rnd(-40, 40), vy:rnd(-60, -10), g:60, life:.6, max:.6, e:'✨', sz:12 }); },
+  puff(x, y, z) { const s = this.scr(x, y, z); if (s.ok) for (let i = 0; i < 6; i++) this.parts.push({ x:s.x, y:s.y, vx:rnd(-50, 50), vy:rnd(-70, -10), g:60, life:.7, max:.7, e:'spark', sz:12, rot:rnd(0, 6) }); },
+  pops:{}, pop(id) { this.pops[id] = this.t; }, dmgT:0,
   scr(x, y, z) { const v = this.v.set(x, y, z).project(this.cam); return { x:(v.x + 1) / 2 * this.W, y:(1 - v.y) / 2 * this.H, ok:v.z < 1 }; },
-  burst(x, y, e, n = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; this.parts.push({ x, y, vx:Math.cos(a) * 120 * Math.random(), vy:Math.sin(a) * 120 * Math.random() - 80, g:220, life:1, max:1, e, sz:18 }); } },
-  floater(x, y, txt, col = '#ffe082') { this.parts.push({ x, y, vx:0, vy:-50, life:1.4, max:1.4, txt, col }); },
+  burst(x, y, e, n = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; this.parts.push({ x, y, vx:Math.cos(a) * 130 * Math.random(), vy:Math.sin(a) * 130 * Math.random() - 90, g:240, life:1, max:1, e, sz:16 + Math.random() * 8, rot:rnd(0, 6), vr:rnd(-6, 6) }); } },
+  floater(x, y, txt, ic, col = '#ffe082') { this.parts.push({ x, y, vx:0, vy:-50, life:1.4, max:1.4, txt, ic, col }); },
   pill(px, py, txt, bg, fs = 11) { const x = this.x; x.font = `800 ${fs}px ui-rounded,system-ui,sans-serif`; const w = x.measureText(txt).width + fs, h = fs + 8, r = h / 2, l = px - w / 2, t = py - h / 2; x.fillStyle = bg; x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, px, py + 1); return w; },
+  pillI(px, py, ic, txt, bg, fs = 11) { const x = this.x; x.font = `800 ${fs}px ui-rounded,system-ui,sans-serif`; const tw = txt ? x.measureText(txt).width : 0, w = tw + fs + (ic ? fs + 6 : 0), h = fs + 9, r = h / 2, l = px - w / 2, t = py - h / 2; x.fillStyle = bg; x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.fill(); if (ic) ICO.draw(x, ic, l + fs * .5 + (fs + 4) / 2, py, fs + 4); x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; if (txt) x.fillText(txt, l + fs * .5 + (ic ? fs + 6 : 0), py + 1); return w; },
   img:{}, spr(e) { let c = this.img[e]; if (c) return c; c = document.createElement('canvas'); c.width = c.height = 72; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '56px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(e, 36, 40); return this.img[e] = c; },
   draw() {
     this.ren.render(this.scene, this.cam);
@@ -116,22 +123,22 @@ const R = {
     for (const rm of S.rooms) {
       const D = ROOMS[rm.t], cx = (rm.c + rm.w / 2) * CW, top = -rm.r * CH - .25, s = this.scr(cx, top, 0); if (!s.ok || s.y < -40 || s.y > this.H + 40) continue;
       if (rm.t === 'raiz') continue;
-      if (rm.inc) { x.drawImage(this.spr('⚠️'), s.x - 14, s.y + 4 - Math.abs(Math.sin(this.t * 6)) * 6, 28, 28); continue; }
-      if (rm.ready) { const b = this.scr(cx, -(rm.r + .55) * CH, .3); x.drawImage(this.spr(RES[D.res].e), b.x - 18, b.y - 18 - Math.abs(Math.sin(this.t * 4 + rm.id)) * 8, 36, 36); }
+      if (rm.inc) { ICO.draw(x, FOES[rm.inc.foes[0].k].e, s.x, s.y + 22 - Math.abs(Math.sin(this.t * 6)) * 6, 30); ICO.draw(x, 'alert', s.x + 16, s.y + 10, 16); continue; }
+      if (rm.ready) { const b = this.scr(cx, -(rm.r + .55) * CH, .3), bob = Math.abs(Math.sin(this.t * 4 + rm.id)) * 8, pulse = 1 + Math.sin(this.t * 6 + rm.id) * .08; x.globalAlpha = .35; x.fillStyle = RES[D.res].c; x.beginPath(); x.arc(b.x, b.y - bob, 24 * pulse, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = '#fff'; x.beginPath(); x.arc(b.x, b.y - bob, 19, 0, 7); x.fill(); ICO.draw(x, RES[D.res].e, b.x, b.y - bob, 28 * pulse); }
       if (!small) {
         const ws = workers(rm).length, cap = rm.t === 'puerta' ? 4 : capOf(rm);
         const idle = D.stat && !ws.length && rm.t !== 'puerta', dim = D.res && !powerOn() && rm.t !== 'generador';
-        let label = `${idle ? '💤 ' : dim ? '🌑 ' : ''}${D.e} ${rm.lv > 1 ? '★'.repeat(rm.lv - 1) + ' ' : ''}${scale > 30 && rm.w * scale * 3 > 150 ? D.n : ''}${cap ? ' · ' + ws + '/' + cap : ''}`;
-        this.x.font = '800 10px ui-rounded,system-ui,sans-serif'; const lw = this.x.measureText(label).width + 12;
-        if (free(s.x - lw / 2, s.y + 3, lw, 18)) this.pill(s.x, s.y + 12, label, idle ? 'rgba(120,60,20,.85)' : 'rgba(30,18,50,.78)', 10);
+        let label = `${rm.lv > 1 ? 'Nv' + rm.lv + ' ' : ''}${scale > 30 && rm.w * scale * 3 > 150 ? D.n : ''}${cap ? ' ' + ws + '/' + cap : ''}`.trim();
+        this.x.font = '800 10px ui-rounded,system-ui,sans-serif'; const lw = this.x.measureText(label).width + 32;
+        if (free(s.x - lw / 2, s.y + 3, lw, 19)) { this.pillI(s.x, s.y + 12, idle ? 'sleep' : dim ? 'dark' : D.e, label, idle ? 'rgba(120,60,20,.88)' : 'rgba(30,18,50,.8)', 10); }
         if ((D.res || rm.t === 'faro' || rm.t === 'nido') && rm.prog > 0 && !rm.ready) { const bw = Math.min(90, rm.w * scale * 2.2), by = s.y + 26; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(s.x - bw / 2, by, bw, 5); x.fillStyle = rm.t === 'nido' ? '#f48fb1' : (RES[D.res] || { c:'#ffb300' }).c; x.fillRect(s.x - bw / 2, by, bw * rm.prog, 5); }
-        if (rm.craft) { const p = clamp(1 - (rm.craft.end - now()) / (rm.craft.end - rm.craft.st), 0, 1); this.pill(s.x, s.y + 40, p >= 1 ? '🎁 ¡Listo!' : '🔨 ' + Math.round(p * 100) + '%', p >= 1 ? 'rgba(46,160,67,.95)' : 'rgba(120,80,40,.9)', 10); }
+        if (rm.craft) { const p = clamp(1 - (rm.craft.end - now()) / (rm.craft.end - rm.craft.st), 0, 1); this.pillI(s.x, s.y + 40, p >= 1 ? 'gift' : 'hammer2', p >= 1 ? '¡Listo!' : Math.round(p * 100) + '%', p >= 1 ? 'rgba(46,160,67,.95)' : 'rgba(120,80,40,.9)', 10); }
       }
     }
-    if (S.raid && S.raid.door > 0) { const d = S.rooms.find(r => r.t === 'puerta'), s = this.scr(.5, -.4, 0); if (s.ok) { this.pill(s.x + 40, s.y - 18, `🚪 ${Math.ceil(S.raid.door)}/${Math.ceil(S.raid.doorMax)}`, 'rgba(200,30,50,.95)', 11); } }
+    if (S.raid && S.raid.door > 0) { const d = S.rooms.find(r => r.t === 'puerta'), s = this.scr(.5, -.4, 0); if (s.ok) { this.pillI(s.x + 40, s.y - 18, 'door', `${Math.ceil(S.raid.door)}/${Math.ceil(S.raid.doorMax)}`, 'rgba(200,30,50,.95)', 11); } }
     // nombres de Brotes al entrar en una sala
-    if (this.focus) for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible || e.room !== this.focus) continue; const s = this.scr(e.m.position.x, e.m.position.y + .95, e.m.position.z); if (s.ok) this.pill(s.x, s.y, `${b.ko ? '😵 ' : ''}${b.n.split(' ')[0]} · ${b.lv}`, b.leg ? 'rgba(255,160,0,.92)' : 'rgba(30,18,50,.8)', 10); if (!b.ko && b.hp < maxHp(b) * .99) { x.fillStyle = '#000a'; x.fillRect(s.x - 18, s.y + 9, 36, 4); x.fillStyle = '#66bb6a'; x.fillRect(s.x - 18, s.y + 9, 36 * b.hp / maxHp(b), 4); } }
-    for (const p of this.parts) { x.globalAlpha = Math.min(1, p.life / (p.max * .5)); if (p.txt) { x.font = '900 17px ui-rounded,system-ui,sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(30,15,50,.8)'; x.strokeText(p.txt, p.x, p.y); x.fillStyle = p.col; x.fillText(p.txt, p.x, p.y); } else x.drawImage(this.spr(p.e), p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); }
+    if (this.focus) for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible || e.room !== this.focus) continue; const s = this.scr(e.m.position.x, e.m.position.y + .95, e.m.position.z); if (s.ok) this.pillI(s.x, s.y, b.ko ? 'hap0' : b.leg ? 'star' : null, `${b.n.split(' ')[0]} · ${b.lv}`, b.leg ? 'rgba(255,160,0,.92)' : 'rgba(30,18,50,.8)', 10); if (!b.ko && b.hp < maxHp(b) * .99) { x.fillStyle = '#000a'; x.fillRect(s.x - 18, s.y + 9, 36, 4); x.fillStyle = '#66bb6a'; x.fillRect(s.x - 18, s.y + 9, 36 * b.hp / maxHp(b), 4); } }
+    for (const p of this.parts) { x.globalAlpha = Math.min(1, p.life / (p.max * .5)); if (p.txt) { x.font = `900 ${p.small ? 13 : 17}px ui-rounded,system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4; x.strokeStyle = 'rgba(30,15,50,.8)'; const tw = x.measureText(p.txt).width, ox = p.ic ? 11 : 0; x.strokeText(p.txt, p.x - ox, p.y); x.fillStyle = p.col; x.fillText(p.txt, p.x - ox, p.y); if (p.ic) ICO.draw(x, p.ic, p.x + tw / 2 + 2, p.y, 20); } else { x.save(); x.translate(p.x, p.y); x.rotate((p.rot || 0) + (p.vr || 0) * (p.max - p.life)); ICO.draw(x, p.e, 0, 0, p.sz * (.6 + .4 * Math.min(1, p.life / p.max * 2))); x.restore(); } }
     x.globalAlpha = 1;
   },
   pxPerUnit() { const a = this.scr(this.tx, this.ty, 0), b = this.scr(this.tx + 1, this.ty, 0); return Math.abs(b.x - a.x); },
@@ -161,9 +168,9 @@ const R = {
   tap(sx, sy) {
     if (!S) return;
     // iconos de recurso listo
-    for (const rm of S.rooms) if (rm.ready) { const b = this.scr((rm.c + rm.w / 2) * CW, -(rm.r + .55) * CH, .3); if (Math.hypot(b.x - sx, b.y - sy) < 34) { const r = collectAllOf(ROOMS[rm.t].res); this.burst(sx, sy, RES[ROOMS[rm.t].res].e, 6); this.floater(sx, sy - 30, `+${r.tot} ${RES[ROOMS[rm.t].res].e}  +${r.amb} 🟠`); UI.flyAmber(sx, sy); return; } }
+    for (const rm of S.rooms) if (rm.ready) { const b = this.scr((rm.c + rm.w / 2) * CW, -(rm.r + .55) * CH, .3); if (Math.hypot(b.x - sx, b.y - sy) < 34) { const res = ROOMS[rm.t].res, r = collectAllOf(res); this.burst(sx, sy, RES[res].e, 7); this.floater(sx, sy - 30, '+' + r.tot, RES[res].e); this.floater(sx, sy - 56, '+' + r.amb, 'ambar'); UI.flyAmber(sx, sy); return; } }
     const h = this.hit(sx, sy); if (!h) return;
-    if (this.build) { if (this.valid.some(([r, c]) => r === h.r && c === h.c)) { const rm = build(this.build, h.r, h.c); if (rm) { this.burst(sx, sy, '🪵', 8); UI.afterBuild(rm); } } else AU.err(); return; }
+    if (this.build) { if (this.valid.some(([r, c]) => r === h.r && c === h.c)) { const rm = build(this.build, h.r, h.c); if (rm) { this.burst(sx, sy, 'frag', 8); this.pop(rm.id); UI.afterBuild(rm); } } else AU.err(); return; }
     // Brote tocado (en la sala abierta)
     if (this.focus) { let best = null, bd = 40; for (const b of S.brotes) { const e = this.bm[b.id]; if (!e || !e.m.visible || e.room !== this.focus) continue; const s = this.scr(e.m.position.x, e.m.position.y + .35, e.m.position.z), d = Math.hypot(s.x - sx, s.y - sy); if (d < bd) { bd = d; best = b; } } if (best) { AU.pop(); UI.brote(best.id); return; } }
     if (h.y > 0 && !this.focus) { AU.click(); UI.open('clan'); return; }

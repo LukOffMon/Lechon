@@ -39,15 +39,15 @@ Tres sensaciones que todo cambio debe reforzar:
 9. ✅ Tarjeta de objetivo activo bajo el HUD, con progreso; al tocarla se abren los objetivos.
 10. ✅ Eficiencia de cada sala (%) según los talentos de su gente.
 11. 🔜 Arrastrar un Brote de una sala a otra en la vista 3D.
-12. 🔜 Vista de lista de salas (filtrar por tipo, ociosas, mejorables).
+12. ✅ Vista de lista de salas (filtrar por tipo, ociosas, mejorables).
 13. 💭 Modo zurdo y tamaño de interfaz.
 14. 💭 Captura de foto del clan con su emblema para compartir.
 
 ### Primeros pasos y retención
 15. ✅ Guía de Lumi: 8 pasos que enseñan jugando (recoger, entrar, asignar, construir, explorar, equipar, abrir bellota, misión), con ámbar en cada paso.
 16. ✅ Regalo diario del Gran Hongo: 7 días, con un día de gracia si fallas uno.
-17. 🔜 Resumen de bienvenida con lo que pasó y qué conviene hacer al volver.
-18. 🔜 Hitos de capítulo: «Capítulo 2: Bajo la arcilla» con escena y premio.
+17. ✅ Resumen de bienvenida con lo que pasó y qué conviene hacer al volver.
+18. ✅ Hitos de capítulo: «Capítulo 2: Bajo la arcilla» con escena y premio.
 19. 💭 Diario del clan: momentos memorables (primer legendario, primera victoria).
 
 ### Economía y decisiones
@@ -55,23 +55,23 @@ Tres sensaciones que todo cambio debe reforzar:
 21. ✅ Eventos de producción: Lluvia de esporas (+50% Luz) y Enjambre feliz (+50% Miel) durante 3 minutos.
 22. ✅ Mercader escarabajo: aparece de vez en cuando y ofrece un objeto raro por ámbar durante 3 minutos.
 23. 🔜 Especialización de sala: al mejorar a ★★ eliges entre más producción o más almacén.
-24. 🔜 Contratos del Bosque: pedidos de vecinos («50 de miel en 1 h») que dan ámbar y reputación.
-25. 🔜 Reputación con 3 facciones (Grillos, Caracoles, Luciérnagas) que desbloquean tiendas distintas.
+24. ✅ Contratos del Bosque: pedidos de vecinos («50 de miel en 1 h») que dan ámbar y reputación.
+25. ✅ Reputación con 3 facciones (Grillos, Caracoles, Luciérnagas) que desbloquean tiendas distintas.
 26. 💭 Comercio de recursos con tasa variable.
 27. 💭 Recetas de cocina: combinar miel y savia para bonos temporales de felicidad.
 
 ### Brotes y clan
-28. 🔜 Rasgos de personalidad (Valiente, Dormilón, Glotón…) que cambian el comportamiento.
+28. ✅ Rasgos de personalidad (Valiente, Dormilón, Glotón…) que cambian el comportamiento.
 29. 🔜 Amistades: Brotes que trabajan juntos se hacen amigos y rinden más.
-30. 🔜 Árbol de habilidades del clan con los puntos que da cada nivel.
+30. ✅ Árbol de habilidades del clan con los puntos que da cada nivel.
 31. 🔜 Uniformes de clan: el color oficial da +felicidad a quien lo lleve.
 32. 💭 Linajes: los hijos heredan rasgos visibles; árbol genealógico.
 33. 💭 Retiro honorario: Brotes veteranos pasan a Sabios y dan bonos pasivos.
 
 ### Combate y amenazas
 34. ✅ Aviso anticipado de incursión si la Torre vigía tiene guardias.
-35. 🔜 Trampas en la Puerta (pinchos de espina, red de telaraña).
-36. 🔜 Jefes de capa: cada capa nueva despierta un guardián único.
+35. ✅ Trampas en la Puerta (pinchos de espina, red de telaraña).
+36. ✅ Jefes de capa: cada capa nueva despierta un guardián único.
 37. 🔜 Formaciones en la puerta: defensiva o agresiva.
 38. 💭 Contraataque: tras ganar 3 incursiones, asaltar el campamento rival.
 39. 💭 Clima subterráneo: inundaciones en la arcilla y calor en el magma.
@@ -93,7 +93,23 @@ Tres sensaciones que todo cambio debe reforzar:
 
 ---
 
+## Añadido en la actualización «Todo visual»
+- ✅ **Cero emojis:** set propio de ~150 iconos vectoriales (recursos, salas, enemigos, talentos, objetos, emblemas, interfaz). El mismo dibujo sirve en SVG (interfaz) y en Canvas (juego), y los retratos de los Brotes son ilustraciones.
+- ✅ **Animaciones:**
+  - En la interfaz: rebote elástico al construir o mejorar salas, la Puerta tiembla en las incursiones, números de daño, iconos que giran al estallar, contadores animados y pulso en lo que está listo.
+  - En las ventanas y botones: paneles con resorte, tarjetas en cascada y botones que se aplastan al tocarlos.
+- ✅ **Eventos diarios** a dos horas al azar cada día, de una hora cada uno. Hay 8 tipos:
+  - Lluvia de esporas, Enjambre feliz y Manantial dorado.
+  - Festival de luciérnagas, Marea de ámbar y Gran mercado.
+  - Noche de cacería y Bosque generoso.
+
+  Se consultan en el calendario.
+- ✅ **Dos tiendas:**
+  - La **tienda base**, fija: tónicos, elixir, fragmentos, barriles, linternas, abono, silbato, kit de carpintero, té y trampas.
+  - El **puesto del día**, que cambia a las 6:00: 6 objetos únicos de un catálogo de 38.
+- ✅ **19 consumibles** y **8 herramientas y 9 capas nuevas**.
+
 ## Hoja de ruta
 - **Esta actualización:** cámara y zoom sin fallos, HUD nuevo, guía de Lumi, regalo diario, eventos, mercader, aviso de incursión, eficiencia, recoger todo, ascensor rápido y bonificación de clan.
-- **Siguiente (🔜):** arrastrar Brotes, contratos y facciones, personalidades y amistades, trampas, jefes de capa y mapa del Bosque.
+- **Siguiente (🔜):** arrastrar Brotes entre salas, especialización de salas, amistades, uniformes, formaciones, mapa del Bosque con decisiones, misiones en cadena y salas únicas por capa.
 - **Después (💭):** temporadas, linajes, museo, desafíos y visitas entre clanes.

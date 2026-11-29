@@ -27,6 +27,12 @@ Juego **original** de gestión de colonias en 3D para navegador. Diriges a los *
 - **148 objetivos únicos** (3 activos a la vez) y **bellotas sorpresa** que solo se ganan jugando, con objetos, recursos y 5 Brotes legendarios.
 - **Personalización del clan**: nombre, lema y emblema (6 formas, 16 iconos que se desbloquean con el nivel de clan y 12 colores). El emblema aparece en el hongo de la entrada.
 
+## Novedades
+- Todo es visual: ~150 iconos vectoriales propios, **sin un solo emoji**.
+- Dos eventos diarios a horas al azar (calendario en el botón lateral).
+- Tienda base fija y puesto del día que cambia cada día a las 6:00.
+- Consumibles, trampas de puerta, contratos y facciones, personalidades, habilidades de clan, capítulos y guardianes de capa.
+
 ## Técnica
 HTML, CSS y JavaScript. El 3D usa Three.js r149 (en `vendor/`). Cada modelo se construye con primitivas low-poly y se une en una sola malla. El sonido se sintetiza con WebAudio. Los archivos llevan versión (`?v=`) para no mezclarse con copias viejas guardadas en la caché.
 

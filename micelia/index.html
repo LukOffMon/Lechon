@@ -6,58 +6,60 @@
 <meta name="theme-color" content="#1b1035">
 <meta name="description" content="Micelia: dirige un clan de Brotes bajo un hongo gigante. Excava, construye, defiende y explora. Gratis y sin micropagos.">
 <title>Micelia: el Clan de las Raíces</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍄</text></svg>">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M2.5 12a9.5 8 0 0 1 19 0z%27 fill=%27%23d84315%27/%3E%3Crect x=%279%27 y=%2712%27 width=%276%27 height=%279%27 rx=%272.5%27 fill=%27%23fff8e1%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css?v=4">
 <script>window.__errs=[];addEventListener("error",function(e){__errs.push((e.message||"error")+" ("+String(e.filename||"").split("/").pop().split("?")[0]+":"+(e.lineno||"")+")");setTimeout(function(){if(!window.__booted&&window.__bootFail)__bootFail();},80);});</script>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="hud" class="hidden">
   <div id="top">
-    <div class="gauge" id="g-luz"></div><div class="gauge" id="g-miel"></div><div class="gauge" id="g-savia"></div>
+    <button class="gauge" id="g-luz"></button><button class="gauge" id="g-miel"></button><button class="gauge" id="g-savia"></button>
   </div>
   <div id="top2">
     <button class="chip" id="clanbtn"><canvas id="embmini" width="64" height="64"></canvas><span id="clanname">Clan</span></button>
-    <div class="chip"><span class="ic">🟠</span><b id="amber">0</b></div>
-    <div class="chip"><span class="ic">👥</span><b id="popc">0</b></div>
-    <div class="chip"><span class="ic">😊</span><b id="hapc">0%</b></div>
+    <div class="chip" data-ic="ambar" data-s="18"><b id="amber">0</b></div>
+    <div class="chip" data-ic="pop" data-s="18"><b id="popc">0</b></div>
+    <div class="chip"><span id="hapi"></span><b id="hapc">0%</b></div>
   </div>
   <button id="track" class="hidden"></button>
   <div id="alerts"></div>
+  <div id="side">
+    <button id="b-obj" title="Objetivos" data-ic="target" data-s="26"><i class="badge hidden" id="bd-obj"></i></button>
+    <button id="b-bel" title="Bellotas sorpresa" data-ic="bellota" data-s="26"><i class="badge hidden" id="bd-bel"></i></button>
+    <button id="b-ev" title="Eventos de hoy" data-ic="calendar" data-s="26"><i class="badge hidden" id="bd-ev"></i></button>
+    <button id="b-auto" title="Colocar a todos" data-ic="auto" data-s="26"></button>
+  </div>
   <div id="layers"></div>
   <button id="collectAll" class="hidden"></button>
-  <div id="side">
-    <button id="b-obj" title="Objetivos">🎯<i class="badge hidden" id="bd-obj"></i></button>
-    <button id="b-bel" title="Bellotas sorpresa">🌰<i class="badge hidden" id="bd-bel"></i></button>
-    <button id="b-auto" title="Colocar a todos">🧭</button>
-    <button id="b-zoom" title="Ver toda la colonia">🔭</button>
-  </div>
   <div id="buildbar" class="hidden"></div>
   <div id="roombar" class="hidden"></div>
   <nav id="nav">
-    <button data-p="build"><span>🔨</span>Construir</button>
-    <button data-p="clan"><span>👥</span>Clan<i class="badge hidden" id="bd-clan"></i></button>
-    <button data-p="explore"><span>🌲</span>Explorar<i class="badge hidden" id="bd-exp"></i></button>
-    <button data-p="quests"><span>🗺️</span>Misiones<i class="badge hidden" id="bd-q"></i></button>
-    <button data-p="items"><span>🎒</span>Equipo</button>
-    <button data-p="more"><span>⚙️</span>Más</button>
+    <button data-p="build" data-ic="build" data-s="26"><span>Construir</span></button>
+    <button data-p="clan" data-ic="clan" data-s="26"><span>Clan</span><i class="badge hidden" id="bd-clan"></i></button>
+    <button data-p="explore" data-ic="explore" data-s="26"><span>Explorar</span><i class="badge hidden" id="bd-exp"></i></button>
+    <button data-p="quests" data-ic="quests" data-s="26"><span>Misiones</span><i class="badge hidden" id="bd-q"></i></button>
+    <button data-p="shop" data-ic="shop" data-s="26"><span>Tienda</span><i class="badge hidden" id="bd-shop"></i></button>
+    <button data-p="items" data-ic="items" data-s="26"><span>Equipo</span></button>
+    <button data-p="more" data-ic="more" data-s="26"><span>Más</span></button>
   </nav>
 </div>
-<div id="sheet"><div class="sh-h"><h2 id="sh-t"></h2><button id="sh-x">✕</button></div><div id="sh-tabs"></div><div id="sh-b"></div></div>
+<div id="sheet"><div class="sh-h"><h2 id="sh-t"></h2><button id="sh-x"></button></div><div id="sh-tabs"></div><div id="sh-b"></div></div>
 <div id="modal" class="hidden"><div class="mbox" id="mbox"></div></div>
 <div id="toasts"></div>
 <div id="title"></div>
 <input type="file" id="file" accept=".json,application/json,text/plain" class="hidden">
 <script>
-window.__bootFail=function(msg){var t=document.getElementById("title");if(!t)return;t.classList.remove("hidden");t.innerHTML='<div style="max-width:420px;text-align:center;padding:20px"><div style="font-size:64px">😿</div><h2>No se pudo abrir Micelia</h2><p style="font-weight:700">'+(msg||'Tu navegador guardó archivos viejos o no pudo activar el 3D.')+' Tu partida está a salvo.</p><button style="margin:10px 0;padding:14px 20px;border-radius:16px;border:0;font:inherit;font-weight:900;background:#c5e1a5" onclick="location.replace(location.pathname+\'?r=\'+Date.now())">🔄 Recargar</button><p style="font-size:11px;opacity:.7">'+(window.__errs||[]).slice(0,3).join("<br>")+'</p></div>';};
+window.__bootFail=function(msg){var t=document.getElementById("title");if(!t)return;t.classList.remove("hidden");t.innerHTML='<div style="max-width:420px;text-align:center;padding:20px"><svg width="72" height="72" viewBox="0 0 24 24"><path d="M12 2.5L22 20.5H2z" fill="#ffca28" stroke="#2b1a3d" stroke-width="1.3"/><rect x="11" y="8" width="2" height="7" rx="1" fill="#2b1a3d"/><circle cx="12" cy="17.5" r="1.2" fill="#2b1a3d"/></svg><h2>No se pudo abrir Micelia</h2><p style="font-weight:700">'+(msg||'Tu navegador guardó archivos viejos o no pudo activar el 3D.')+' Tu partida está a salvo.</p><button style="margin:10px 0;padding:14px 20px;border-radius:16px;border:0;font:inherit;font-weight:900;background:#c5e1a5" onclick="location.replace(location.pathname+\'?r=\'+Date.now())">Recargar</button><p style="font-size:11px;opacity:.7">'+(window.__errs||[]).slice(0,3).join("<br>")+'</p></div>';};
 </script>
-<script src="js/data.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/game.js?v=3"></script>
-<script src="vendor/three.min.js?v=3"></script>
-<script src="js/models.js?v=3"></script>
-<script src="js/render3d.js?v=3"></script>
-<script src="js/ui.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/icons.js?v=4"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
+<script src="vendor/three.min.js?v=4"></script>
+<script src="js/models.js?v=4"></script>
+<script src="js/render3d.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>
