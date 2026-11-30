@@ -227,3 +227,5 @@ s{opacity:.6;font-weight:700}
 #photobar button+button{width:48px;height:48px;align-self:center;background:rgba(0,0,0,.5)}
 body.photo #hud,body.photo #sheet,body.photo #toasts{display:none!important}body.photo #photobar{display:flex}
 body.moving #ov{outline:4px dashed #69f0ae;outline-offset:-6px}
+@media (max-height:720px){#roombar{max-height:38vh;padding:6px 8px;gap:4px}#roombar .hint{display:none}#roombar .rb-row .btn{padding:6px 9px;font-size:12px}#roombar .rb-row .btn small{font-size:9px}#roombar .wcard{transform:scale(.85);margin:-5px -4px}#roombar .rb-h .s{font-size:10.5px}}
+#hud.room #alerts .alert.ev,#hud.room #alerts .alert.warn{display:none}
