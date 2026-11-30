@@ -44,12 +44,12 @@ function run(hours, profile) {
     [3, 5, 10].forEach(n => { if (s.clan.lv >= n) mark('clan' + n, play); });
   }
   const s = S();
-  return { src:{ wander:s.stats.wander||0, seeds:s.stats.brotados||0, faro:s.stats.faroArr||0, bel:s.stats.legends||0 }, log, playH:(play / H).toFixed(1), pop:g.pop(), cap:g.popCap(), rooms:s.rooms.length, amber:Math.round(s.amber), clan:s.clan.lv, raids, short:Object.fromEntries(Object.entries(short).map(([k, v]) => [k, (v / play * 100).toFixed(1) + '%'])), ko:s.stats.ko || 0, incidents:s.stats.incidents || 0, obj:Object.keys(s.obj.done).length };
+  return { dbg:{ faro:s.rooms.filter(r=>r.t==='faro').map(r=>[r.r,r.c,g.G?0:0, s.brotes.filter(b=>b.room===r.id).length, r.prog.toFixed(2)]), inc:s.rooms.filter(r=>r.inc).map(r=>r.t+':'+r.inc.foes.map(f=>f.k+Math.round(f.hp)).join('|')), maxr:Math.max(...s.rooms.map(r=>r.r)) }, src:{ wander:s.stats.wander||0, seeds:s.stats.brotados||0, faro:s.stats.faroArr||0, bel:s.stats.legends||0 }, log, playH:(play / H).toFixed(1), pop:g.pop(), cap:g.popCap(), rooms:s.rooms.length, amber:Math.round(s.amber), clan:s.clan.lv, raids, short:Object.fromEntries(Object.entries(short).map(([k, v]) => [k, (v / play * 100).toFixed(1) + '%'])), ko:s.stats.ko || 0, incidents:s.stats.incidents || 0, obj:Object.keys(s.obj.done).length };
 }
 module.exports = { run };
 if (require.main === module) {
   const h = +process.argv[2] || 10, prof = process.argv[3] || 'activo', r = run(h, prof);
   console.log(`${prof.toUpperCase()} · ${h} h reales · ${r.playH} h jugadas`);
   console.log(Object.entries(r.log).map(([k, v]) => `${k}=${(v / 3600).toFixed(1)}h`).join('  '));
-  console.log('origen', JSON.stringify(r.src)); console.log('final', JSON.stringify({ pop:r.pop + '/' + r.cap, salas:r.rooms, ambar:r.amber, clan:r.clan, raids:r.raids, sin_recurso:r.short, desmayos:r.ko, plagas:r.incidents, objetivos:r.obj }));
+  console.log('origen', JSON.stringify(r.src), JSON.stringify(r.dbg)); console.log('final', JSON.stringify({ pop:r.pop + '/' + r.cap, salas:r.rooms, ambar:r.amber, clan:r.clan, raids:r.raids, sin_recurso:r.short, desmayos:r.ko, plagas:r.incidents, objetivos:r.obj }));
 }
