@@ -90,7 +90,7 @@ const R = {
     // cámara
     const T = THREE;
     // cámara: el objetivo (tx,ty,dist,yaw) lo mueven el jugador y las salas; la cámara real (c) lo sigue suave
-    if (this.focus) { const rm = roomById(this.focus); if (!rm) { this.focus = null; UI.leaveRoom(); } else { this.tx = (rm.c + rm.w / 2) * CW; this.ty = -(rm.r + .5) * CH; if (this.fit) { this.dist = this.fitDist(rm); this.fit = 0; } if (this.dist > this.fitDist(rm) * 2.3) UI.leaveRoom(); } }
+    if (this.focus) { const rm = roomById(this.focus); if (!rm) { this.focus = null; UI.leaveRoom(); } else { const V = this.view(), half = Math.tan(THREE.MathUtils.degToRad(19)); this.tx = (rm.c + rm.w / 2) * CW; if (this.fit) { this.fitT = .6; this.fit = 0; } if (this.fitT > 0) { this.fitT -= dt; this.dist = this.fitDist(rm); } this.ty = -(rm.r + .5) * CH - (this.H / 2 - (V.top + V.bot) / 2) * (2 * this.dist * half / this.H); if (this.dist > this.fitDist(rm) * 2.3) UI.leaveRoom(); } }
     else this.yaw = 0;
     const C = this.c, k = Math.min(1, dt * 9); C.x += (this.tx - C.x) * k; C.y += (this.ty - C.y) * k; C.d += (this.dist - C.d) * k; C.yaw += (this.yaw - C.yaw) * k;
     const cx = C.x + Math.sin(C.yaw) * C.d, cz = Math.cos(C.yaw) * C.d - 1.5;
@@ -100,7 +100,9 @@ const R = {
     const deep = Math.max(...S.rooms.map(r => r.r)) + 1; for (const f of this.flies.children) { const u = f.userData, t = this.t * u.s + u.p; f.position.set(clamp(u.x + Math.sin(t) * 3, 0, COLS * CW), -((u.r % deep) + .5) * CH + Math.sin(t * 1.7) * .6, -.4 + Math.cos(t * .8) * .3); f.visible = S.set.q !== 'low'; f.scale.setScalar(.7 + Math.sin(t * 6) * .3); }
     for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; } this.parts = this.parts.filter(p => p.life > 0);
   },
-  fitDist(rm) { const half = Math.tan(THREE.MathUtils.degToRad(19)), asp = this.W / this.H, w = rm.w * CW * .5 + .8, h = CH * .5 + .9; return Math.max(5, w / (half * asp), h / half) * 1.05; },
+  // zona libre de la pantalla entre el HUD de arriba y el panel de la sala: ahí se encuadra la sala para que se vean los Brotes
+  view() { const rb = document.getElementById('roombar'), top = Math.max(0, ...['top', 'clanbtn', 'amber'].map(id => { const el = document.getElementById(id); return el ? el.getBoundingClientRect().bottom : 0; })) + 4, r = rb && !rb.classList.contains('hidden') ? rb.getBoundingClientRect() : null, bot = r && r.height ? r.top - 4 : this.H - 70; return bot - top > 70 ? { top, bot } : { top:0, bot:this.H }; },
+  fitDist(rm) { const half = Math.tan(THREE.MathUtils.degToRad(19)), asp = this.W / this.H, V = this.view(), k = this.H / Math.max(70, V.bot - V.top), w = rm.w * CW * .5 + .6, h = CH * .5 + .5; return Math.max(5, w / (half * asp), h / half * k) * 1.04; },
   maxRow() { return Math.max(...S.rooms.map(r => r.r)); },
   clampGoal() { this.tx = clamp(this.tx, -2, COLS * CW + 2); this.ty = clamp(this.ty, -(this.maxRow() + 2.5) * CH, 9); this.dist = clamp(this.dist, this.focus ? 4 : 7, 75); },
   unitsPerPx() { return 2 * (this.c.d) * Math.tan(THREE.MathUtils.degToRad(19)) / this.H; },
